@@ -97,6 +97,7 @@ footer{padding-block:26px;font-size:15px;color:var(--soft)}footer .wrap{display:
 @media(max-width:640px){header .btn{display:none}.hero{grid-template-columns:minmax(0,1fr);min-height:0}.hero img{order:-1;height:auto;aspect-ratio:1.15}.hero div{padding:26px 20px 40px}.acts .btn{flex:1 1 100%}.acts .btn:first-child{display:none}.progs,.order .wrap,.all dl{grid-template-columns:minmax(0,1fr)}.say ul{columns:1}.say li{margin-bottom:14px}.gain ul{gap:22px 18px}.steps{grid-template-columns:minmax(0,1fr);gap:22px}.steps li{padding-inline-start:72px;min-height:56px}dialog{padding:22px}.steps li::before{position:absolute;inset-inline-start:0;top:0}.steps li::after{display:none}
 .bar{display:flex;gap:10px;position:sticky;bottom:0;z-index:5;background:#fff;padding:10px 16px;box-shadow:0 -1px 0 #e6e1ea}.bar .btn{flex:1;min-height:48px;padding:6px 12px}.two{grid-template-columns:minmax(0,1fr)}.card{padding:22px 18px}.pick{gap:8px}.pick button{font-size:16px;padding:10px 4px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn,.pick button{transition:none}}
+dialog .ok{display:flex;align-items:center;gap:12px;min-height:44px;margin-top:10px}dialog .ok input{width:22px;height:22px;min-height:0;flex:none;margin:0;padding:0;accent-color:var(--red)}
 </style><script>
 // SUMIT מחזיר לכאן עם ?paid=1. בתוך המסגרת רק מודיעים לדף הראשי
 if(self!==top&&/[?&]paid=1/.test(location.search)){document.documentElement.style.display='none';parent.postMessage('order-paid',location.origin)}
@@ -182,8 +183,10 @@ if(self!==top&&/[?&]paid=1/.test(location.search)){document.documentElement.styl
 <dialog id="dlg" aria-labelledby="dt"><form id="mf" novalidate><h2 id="dt"></h2><p id="dp"></p>
 <fieldset><legend>על אילו תכניות?</legend><label><input type="checkbox" id="m-keter" value="keter">אל הכתר</label><label><input type="checkbox" id="m-shia" value="shia">שעת השיא</label><label><input type="checkbox" id="m-zehut" value="zehut">זכו(כי)ת מגדלת</label></fieldset>
 <label for="mail">כתובת מייל (עדיף Gmail)</label><input id="mail" type="email" dir="ltr" autocomplete="email" required>
+<label for="mphone">טלפון <small>(לא חובה)</small></label><input id="mphone" type="tel" dir="ltr" autocomplete="tel" maxlength="15">
+<label class="ok"><input type="checkbox" id="mok">אפשר לחזור אליי בעניין התכניות</label>
 <div class="hp" aria-hidden="true"><input id="website" tabindex="-1" autocomplete="off"></div>
-<button class="btn" id="send">שלחו לי</button><p id="mmsg" role="status"></p><p><small>הכתובת תשמש רק לשליחת מה שביקשת.</small></p>
+<button class="btn" id="send">שלחו לי</button><p id="mmsg" role="status"></p><p><small>הפרטים ישמשו רק לשליחת מה שביקשת, ולפנייה אלייך אם סימנת שאפשר.</small></p>
 <button class="btn alt" type="button" id="shut">סגירה</button></form></dialog>
 <script>
 {
@@ -202,7 +205,7 @@ const keep=()=>{try{sessionStorage.setItem('order',JSON.stringify({...o,f:FIELDS
 const key=()=>o.prog+(o.add&&P[o.prog].add?'2':''),label=()=>P[o.prog].n+(o.add?P[o.prog].l||'':'');
 const post=async d=>(await fetch(SEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d)})).json();
 $('picks').innerHTML=Object.keys(P).map(k=>`<button type="button" role="radio" data-k="${k}" style="background:var(${P[k].c})">${document.querySelector(`[data-p=${k}]`).closest('li').querySelector('img').outerHTML.replace(/alt="[^"]*"/,'alt=""')}${P[k].n}</button>`).join('');
-$('spots').innerHTML=SPOTS.map(s=>`<button type="button">${s}</button>`).join('');
+const showSpots=L=>$('spots').replaceChildren(...L.map(s=>{const b=document.createElement('button');b.type='button';b.textContent=s;return b}));showSpots(SPOTS);
 const n=new Date(),z=x=>String(x).padStart(2,'0');$('day').min=`${n.getFullYear()}-${z(n.getMonth()+1)}-${z(n.getDate())}`;
 const paint=()=>{$('picks').querySelectorAll('button').forEach(b=>b.setAttribute('aria-checked',b.dataset.k===o.prog));
  $('spots').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===o.spot));
@@ -224,15 +227,15 @@ const bad=()=>{if(o.step===0)return!o.prog&&['בחרי תכנית כדי להמ�
  if(val('name').length<2)return['איך קוראים לך?','name'];if(!tel(val('phone')))return['מספר הטלפון לא תקין. בדקי שוב.','phone'];if(val('phone2')&&!tel(val('phone2')))return['הטלפון הנוסף לא תקין. תקני או השאירי ריק.','phone2'];
  if(!val('email')||!$('email').checkValidity())return['כתובת המייל לא תקינה. בדקי שוב.','email'];if(!val('street'))return['חסרים רחוב ומספר בית.','street'];return!val('city')&&['חסרה עיר.','city']};
 let test=false;
-const pay=bank=>{const k=key();$('sum').innerHTML='<span></span><b></b>';$('sum').firstChild.textContent=`${label()}, ${$('heb').textContent}, איסוף ב${o.spot}. כולל השכרת האונקי.`;$('sum').lastChild.textContent=PRICE[k]+' ₪';
+const pay=(bank,link)=>{const k=key();$('sum').innerHTML='<span></span><b></b>';$('sum').firstChild.textContent=`${label()}, ${$('heb').textContent}, איסוף ב${o.spot}. כולל השכרת האונקי.`;$('sum').lastChild.textContent=PRICE[k]+' ₪';
  const demo=!SEND||test;$('demo').innerHTML=test?'<strong>ניסיון:</strong> ההזמנה נשמרה והמיילים נשלחים באמת. רק התשלום מדומה, ואין חיוב.':$('demo').innerHTML;$('demo').hidden=$('mock').hidden=!demo;$('payarea').hidden=false;$('pf').hidden=$('paid').hidden=$('full').hidden=demo;
- if(demo){$('pickhint').hidden=true;$('mitem').textContent=o.add?P[o.prog].s2:P[o.prog].s;$('msum').textContent=PRICE[k]+' ₪';$('mpay').textContent=`תשלום (${PRICE[k]} ₪)`;$('bank').textContent=bank||'כאן יוצגו פרטי החשבון להעברה';tab(false)}else{const u=PAY[k]||CATALOG;$('pf').src=u;$('full').href=u;const h=$('pickhint');h.hidden=!!PAY[k];h.textContent=`בחרי כאן ״${o.add?P[o.prog].s2:P[o.prog].s}״ והמשיכי לתשלום.`;$('bank').textContent=bank||'';$('tbank').hidden=!bank;tab(false)}go(3)};
+ if(demo){$('pickhint').hidden=true;$('mitem').textContent=o.add?P[o.prog].s2:P[o.prog].s;$('msum').textContent=PRICE[k]+' ₪';$('mpay').textContent=`תשלום (${PRICE[k]} ₪)`;$('bank').textContent=bank||'כאן יוצגו פרטי החשבון להעברה';tab(false)}else{const u=/^https:\/\/[\w.-]+\.sumit\.co\.il\//.test(link||'')?link:PAY[k]||CATALOG;$('pf').src=u;$('full').href=u;const h=$('pickhint');h.hidden=u!==CATALOG;h.textContent=`בחרי כאן ״${o.add?P[o.prog].s2:P[o.prog].s}״ והמשיכי לתשלום.`;$('bank').textContent=bank||'';$('tbank').hidden=!bank;tab(false)}go(3)};
 const tab=b=>{$('pcard').hidden=b;$('pbank').hidden=!b;$('tcard').setAttribute('aria-pressed',!b);$('tbank').setAttribute('aria-pressed',b)};
 $('tcard').addEventListener('click',()=>tab(false));$('tbank').addEventListener('click',()=>tab(true));
 $('f').addEventListener('submit',async e=>{e.preventDefault();if(o.step===3||$('next').disabled)return;const b=bad();if(b)return msg(b[0],b[1]&&$(b[1]));if(o.step<2)return go(o.step+1);
  if(!SEND)return pay();
  o.id||=crypto.randomUUID();keep();$('next').disabled=true;msg('שומרים את ההזמנה...');
- try{const d={type:'order',id:o.id,program:key(),spot:o.spot,website:$('site2').value};FIELDS.forEach(i=>d[i]=val(i));const a=await post(d);if(a.status==='ok'){test=!!a.test;pay(a.bank)}else msg(a.status==='invalid'?'אחד הפרטים לא תקין. בדקי שוב.':'לא הצלחנו לשמור את ההזמנה. נסי שוב, או התקשרי: 052-7155341')}
+ try{const d={type:'order',id:o.id,program:key(),spot:o.spot,website:$('site2').value};FIELDS.forEach(i=>d[i]=val(i));const a=await post(d);if(a.status==='ok'){test=!!a.test;pay(a.bank,a.pay)}else if(a.status==='taken'){const was=o.spot;o.spot='';go(1);msg(a.spots?.length?`אין אונקי פנוי ב${was} לתאריך הזה. נשאר מקום ב: ${a.spots.join(', ')}.`:'אין אונקי פנוי לתאריך הזה באף נקודה. אפשר להתקשר ונחפש פתרון: 052-7155341')}else msg(a.status==='invalid'?'אחד הפרטים לא תקין. בדקי שוב.':'לא הצלחנו לשמור את ההזמנה. נסי שוב, או התקשרי: 052-7155341')}
  catch{msg('אין תקשורת כרגע. הפרטים נשמרו כאן, נסי שוב או התקשרי: 052-7155341')}
  $('next').disabled=false});
 let ended=false;
@@ -243,7 +246,7 @@ const finish=how=>{if(ended)return;ended=true;$('f').hidden=$('dots').hidden=tru
  if(SEND&&o.id)post({type:'paid',id:o.id,how}).catch(()=>{});try{sessionStorage.removeItem('order')}catch{}$('wiz').scrollIntoView({block:'start'});$('wt').focus({preventScroll:true})};
 $('paid').addEventListener('click',()=>finish('card'));$('mpay').addEventListener('click',()=>finish('card'));$('sent').addEventListener('click',()=>finish('bank'));
 addEventListener('message',e=>{if(e.origin===location.origin&&e.source===$('pf').contentWindow&&e.data==='order-paid')finish('return')});
-const dlg=$('dlg'),boxes=[...dlg.querySelectorAll('[type=checkbox]')],say=(s,link)=>{$('mmsg').textContent=s;if(link){const a=document.createElement('a');a.href=link;a.textContent='m0527155341@gmail.com';a.dir='ltr';$('mmsg').append(' ',a)}};
+const dlg=$('dlg'),boxes=[...dlg.querySelectorAll('fieldset [type=checkbox]')],say=(s,link)=>{$('mmsg').textContent=s;if(link){const a=document.createElement('a');a.href=link;a.textContent='m0527155341@gmail.com';a.dir='ltr';$('mmsg').append(' ',a)}};
 // שני מסלולים: טריילר בקישור אישי בלי הגבלת זמן, ותקציר מורחב לשבוע
 const KIND={trailers:{one:'טריילר',h:'טריילר למייל',p:'נשלח לך קישור אישי לצפייה.'},summaries:{one:'תקציר מורחב',h:'תקציר מורחב למייל',p:'נשלח לך קישור אישי לקריאה, פעיל לשבוע.'}};let kind='summaries';
 document.querySelectorAll('[data-m],[data-t]').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.t||b.dataset.m;kind=b.dataset.t?'trailers':'summaries';$('dt').textContent=KIND[kind].h;$('dp').textContent=KIND[kind].p;boxes.forEach(x=>x.checked=v==='all'||x.value===v);say('');dlg.showModal();$('mail').focus()}));
@@ -254,13 +257,15 @@ $('mf').addEventListener('submit',async e=>{e.preventDefault();const programs=bo
  const names=boxes.filter(x=>x.checked).map(x=>x.parentNode.textContent).join(', '),mailto='mailto:m0527155341@gmail.com?subject='+encodeURIComponent('בקשה ל'+KIND[kind].one)+'&body='+encodeURIComponent('אשמח לקבל '+KIND[kind].one+': '+names+'\nלכתובת: '+mail.value.trim());
  if(!SEND)return say('הבקשה לא נשלחה מהדף. אפשר לבקש במייל:',mailto);
  $('send').disabled=true;say('שולחים...');
- try{const r=await fetch(SEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({email:mail.value.trim(),[kind]:programs,website:$('website').value})});
+ try{const r=await fetch(SEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({email:mail.value.trim(),[kind]:programs,phone:$('mphone').value.trim(),consent:$('mok').checked,website:$('website').value})});
   const s=(await r.json()).status;SAID[s]?say(SAID[s]):say('לא הצלחנו לשלוח כרגע. אפשר לבקש במייל:',mailto)}
  catch{say('לא הצלחנו לוודא שהבקשה נשלחה. אם לא הגיע מייל, אפשר לבקש כאן:',mailto)}
  $('send').disabled=false});
 let old;try{old=JSON.parse(sessionStorage.getItem('order'))}catch{}
 if(old){const{f,...x}=old;Object.assign(o,x);FIELDS.forEach((i,j)=>$(i).value=f[j]||'');if(o.step>2)o.step=2}
 paint();
+// הנקודות מנוהלות במערכת. אם אין תשובה, נשארת הרשימה שבדף
+if(SEND)post({type:'spots'}).then(a=>{if(a.status!=='ok'||!a.spots?.length)return;showSpots(a.spots);if(!a.spots.includes(o.spot))o.spot='';paint()}).catch(()=>{});
 const seen=new IntersectionObserver(([e])=>document.querySelector('.bar').hidden=e.isIntersecting);seen.observe($('wiz'));
 if(self===top&&/[?&]paid=1/.test(location.search)&&o.id)finish('return');
 }
