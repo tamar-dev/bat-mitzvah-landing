@@ -1,11 +1,4 @@
 # מפרסם רק את הדף ואת מסך הניהול, בלי קובצי המקור
 [build]
-  command = "mkdir -p dist && cp -r index.html admin dist/"
+  command = "mkdir -p dist && cp -r index.html admin _headers dist/"
   publish = "dist"
-
-[[headers]]
-  for = "/admin/*"
-  [headers.values]
-    X-Frame-Options = "DENY"
-    X-Robots-Tag = "noindex"
-    Referrer-Policy = "no-referrer"
