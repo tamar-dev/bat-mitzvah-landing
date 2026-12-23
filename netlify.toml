@@ -1,0 +1,4 @@
+# מפרסם רק את הדף עצמו, בלי קובצי המקור
+[build]
+  command = "mkdir -p dist && cp index.html dist/"
+  publish = "dist"
