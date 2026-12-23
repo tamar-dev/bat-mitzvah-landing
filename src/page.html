@@ -45,7 +45,7 @@ header .btn{min-height:44px;padding:6px 22px}
 .head{max-width:720px;margin-bottom:38px}.head p{margin-top:12px;font-size:18px;color:var(--soft)}
 .progs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
 .progs li{border-radius:22px;padding:26px;display:flex;flex-direction:column;align-items:center;text-align:center}
-.progs svg{width:170px;height:150px;margin-bottom:12px}
+.progs li{overflow:hidden;--p:26px}.progs img{width:calc(100% + 2*var(--p));max-width:none;height:auto;aspect-ratio:4/3;object-fit:cover;display:block;margin:-26px calc(-1*var(--p)) 18px}
 .progs h3{font-size:30px;font-weight:800;margin-bottom:4px}
 .progs .btn{width:100%}.progs .btn.alt{margin-top:10px}.progs .btn~a:last-child{margin-top:6px;padding:10px;color:var(--ink);font-weight:600}
 .soon{margin-top:22px;padding:22px 26px;border-radius:22px;background:var(--deep);color:#fff;display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center;justify-content:space-between}
@@ -71,7 +71,7 @@ details{border-bottom:2px solid #c3d1f0}summary{cursor:pointer;font-size:19px;fo
 .order .btn{font-size:18px}
 .wiz{padding:clamp(20px,3vw,34px)}.wiz h2{outline:0;font-size:clamp(25px,3vw,34px)}
 .dots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:18px 0 24px}.dots li{border-top:7px solid #dbe4f8;border-radius:4px;padding-top:6px;font-size:14px;color:var(--soft)}.dots li.on{border-color:var(--red);color:var(--ink);font-weight:700}
-.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.pick button{border:4px solid #0000;border-radius:18px;padding:14px 8px;font:700 19px/1.25 Rubik,Arial,sans-serif;color:var(--ink);cursor:pointer;transition:transform .15s}.pick button:hover{transform:translateY(-3px)}.pick svg{display:block;width:100%;height:96px;margin-bottom:8px}
+.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.pick button{border:4px solid #0000;border-radius:18px;padding:14px 8px;font:700 19px/1.25 Rubik,Arial,sans-serif;color:var(--ink);cursor:pointer;transition:transform .15s}.pick button:hover{transform:translateY(-3px)}.pick button{overflow:hidden}.pick img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:10px;margin-bottom:8px}
 .pick [aria-checked=true]{border-color:var(--red);box-shadow:0 0 0 3px #fff inset}
 .add{display:flex;gap:12px;align-items:center;background:#fdebed;border-radius:14px;padding:12px 16px;font-weight:500;cursor:pointer}.add[hidden]{display:none}.add input{width:24px;flex:none;min-height:24px;accent-color:var(--red)}
 .chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}.chips button,.tabs button{border:2px solid #b9caf0;background:#fff;border-radius:24px;min-height:46px;padding:6px 18px;font:500 17px Rubik,Arial,sans-serif;color:var(--ink);cursor:pointer}.chips [aria-pressed=true],.tabs [aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}
@@ -93,9 +93,9 @@ label{display:block;font-weight:700;margin:18px 0 6px}select,input{width:100%;mi
 .card p{font-size:17px;margin-top:10px}.card a{overflow-wrap:anywhere}
 footer{padding-block:26px;font-size:15px;color:var(--soft)}footer .wrap{display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-between}
 .bar{display:none}
-@media(max-width:900px){nav{display:none}.gain ul,.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.steps li:nth-child(2n)::after{display:none}.say ul{columns:2}.faq .wrap{grid-template-columns:minmax(0,1fr)}.hero div{padding-left:24px}.progs{gap:14px}.progs li{padding:20px 14px}.progs h3{font-size:25px}.progs .btn{padding-inline:10px}}
+@media(max-width:900px){nav{display:none}.gain ul,.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.steps li:nth-child(2n)::after{display:none}.say ul{columns:2}.faq .wrap{grid-template-columns:minmax(0,1fr)}.hero div{padding-left:24px}.progs{gap:14px}.progs li{padding:20px 14px;--p:14px}.progs img{margin-top:-20px}.progs h3{font-size:25px}.progs .btn{padding-inline:10px}}
 @media(max-width:640px){header .btn{display:none}.hero{grid-template-columns:minmax(0,1fr);min-height:0}.hero img{order:-1;height:auto;aspect-ratio:1.15}.hero div{padding:26px 20px 40px}.acts .btn{flex:1 1 100%}.acts .btn:first-child{display:none}.progs,.order .wrap,.all dl{grid-template-columns:minmax(0,1fr)}.say ul{columns:1}.say li{margin-bottom:14px}.gain ul{gap:22px 18px}.steps{grid-template-columns:minmax(0,1fr);gap:22px}.steps li{padding-inline-start:72px;min-height:56px}dialog{padding:22px}.steps li::before{position:absolute;inset-inline-start:0;top:0}.steps li::after{display:none}
-.bar{display:flex;gap:10px;position:sticky;bottom:0;z-index:5;background:#fff;padding:10px 16px;box-shadow:0 -1px 0 #e6e1ea}.bar .btn{flex:1;min-height:48px;padding:6px 12px}.two{grid-template-columns:minmax(0,1fr)}.card{padding:22px 18px}.pick{gap:8px}.pick button{font-size:16px;padding:10px 4px}.pick svg{height:66px}}
+.bar{display:flex;gap:10px;position:sticky;bottom:0;z-index:5;background:#fff;padding:10px 16px;box-shadow:0 -1px 0 #e6e1ea}.bar .btn{flex:1;min-height:48px;padding:6px 12px}.two{grid-template-columns:minmax(0,1fr)}.card{padding:22px 18px}.pick{gap:8px}.pick button{font-size:16px;padding:10px 4px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn,.pick button{transition:none}}
 </style><script>
 // SUMIT מחזיר לכאן עם ?paid=1. בתוך המסגרת רק מודיעים לדף הראשי
@@ -119,11 +119,11 @@ if(self!==top&&/[?&]paid=1/.test(location.search)){document.documentElement.styl
 
 <section id="programs"><div class="wrap"><div class="head"><h2>שלוש תכניות לבחירה</h2><p>צפי בטריילר של כל תכנית ובחרי את זו שמתאימה לקהל שלך.</p></div>
 <ul class="progs">
-<li style="background:var(--peach)"><svg viewBox="0 0 170 150" aria-hidden="true"><ellipse cx="85" cy="138" rx="62" ry="7" fill="#d9a561"/><path d="M22 42l30 32 33-56 33 56 30-32-14 82H36z" fill="#e9a92f"/><path d="M85 18l33 56 30-32-14 82H85z" fill="#c98317"/><path d="M36 112h98l-3 18H39z" fill="#f8d480"/><g fill="#c42a53"><circle cx="85" cy="121" r="7"/><circle cx="85" cy="16" r="9"/></g><g fill="#2f5cc0"><circle cx="22" cy="40" r="8"/><circle cx="148" cy="40" r="8"/><circle cx="57" cy="121" r="5"/><circle cx="113" cy="121" r="5"/></g></svg>
+<li style="background:var(--peach)"><img src="prog-keter.webp" width="960" height="720" alt="טירה על אי בשקיעה, מתוך התכנית אל הכתר">
 <h3>אל הכתר</h3><p class="ext">&nbsp;</p><a class="btn" href="https://drive.google.com/file/d/1k__yvn5fWLXS4PWtiYFfNklpvXhnjY5B/view">לצפייה בטריילר</a><button class="btn alt" type="button" data-m="keter">שלחו לי למייל</button><a href="#order" data-p="keter">להזמנת התכנית</a></li>
-<li style="background:var(--pink)"><svg viewBox="0 0 170 150" aria-hidden="true"><ellipse cx="85" cy="141" rx="52" ry="6" fill="#e39aa6"/><path d="M50 118l-14 22M120 118l14 22" stroke="#c98317" stroke-width="9" stroke-linecap="round"/><path d="M28 48a24 24 0 0 1 36-28zM142 48a24 24 0 0 0-36-28z" fill="#c42a53"/><circle cx="85" cy="78" r="56" fill="#e9a92f"/><path d="M85 22a56 56 0 0 1 0 112z" fill="#c98317"/><circle cx="85" cy="78" r="44" fill="#fff"/><path d="M85 78V34a44 44 0 0 1 22 6z" fill="#a9e2f3"/><path d="M85 78V46M85 78l17-29" stroke="#1d3a80" stroke-width="6" stroke-linecap="round"/><circle cx="85" cy="78" r="6" fill="#c42a53"/><path d="M85 116v-5M47 78h5M123 78h-5" stroke="#1d3a80" stroke-width="4" stroke-linecap="round"/></svg>
+<li style="background:var(--pink)"><img src="prog-shia.webp" width="960" height="720" alt="שעון ומטוס נייר אדום, מתוך התכנית שעת השיא">
 <h3>שעת השיא</h3><p class="ext">אפשר להוסיף נאום עם תמונות אישיות</p><a class="btn" href="https://drive.google.com/file/d/1pniB29Ao36R7vBRJIMb4dIXfAq-SaGY9/view">לצפייה בטריילר</a><button class="btn alt" type="button" data-m="shia">שלחו לי למייל</button><a href="#order" data-p="shia">להזמנת התכנית</a></li>
-<li style="background:var(--sky)"><svg viewBox="0 0 170 150" aria-hidden="true"><path d="M103 92l40 42" stroke="#1d3a80" stroke-width="19" stroke-linecap="round"/><path d="M106 91l38 40" stroke="#2f5cc0" stroke-width="9" stroke-linecap="round"/><circle cx="72" cy="62" r="54" fill="#e9a92f"/><path d="M72 8a54 54 0 0 1 0 108z" fill="#c98317"/><circle cx="72" cy="62" r="42" fill="#effbff"/><path d="M72 33l8 20 21 1-16 14 5 21-18-11-18 11 5-21-16-14 21-1z" fill="#c42a53"/><path d="M40 52a34 34 0 0 1 16-20" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg>
+<li style="background:var(--sky)"><img src="prog-zehut.webp" width="960" height="720" alt="הלוגו הצבעוני של התכנית זכו(כי)ת מגדלת">
 <h3>זכו(כי)ת מגדלת</h3><p class="ext">אפשר לשלב תמונות אישיות</p><a class="btn" href="https://drive.google.com/file/d/1SSeM2ybX_u2i2upXu30O_tsFiJ2EkS0f/view">לצפייה בטריילר</a><button class="btn alt" type="button" data-m="zehut">שלחו לי למייל</button><a href="#order" data-p="zehut">להזמנת התכנית</a></li></ul>
 <div class="soon"><strong>תכנית חדשה בדרך, יש למה לחכות בעז״ה!</strong><a href="mailto:m0527155341@gmail.com?subject=בקשה לתקצירים מורחבים">מתלבטת? בקשי במייל תקצירים מורחבים</a></div></div></section>
 
@@ -201,7 +201,7 @@ let o={id:'',prog:'',add:false,spot:'',step:0};
 const keep=()=>{try{sessionStorage.setItem('order',JSON.stringify({...o,f:FIELDS.map(i=>$(i).value)}))}catch{}};
 const key=()=>o.prog+(o.add&&P[o.prog].add?'2':''),label=()=>P[o.prog].n+(o.add?P[o.prog].l||'':'');
 const post=async d=>(await fetch(SEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d)})).json();
-$('picks').innerHTML=Object.keys(P).map(k=>`<button type="button" role="radio" data-k="${k}" style="background:var(${P[k].c})">${document.querySelector(`[data-p=${k}]`).closest('li').querySelector('svg').outerHTML}${P[k].n}</button>`).join('');
+$('picks').innerHTML=Object.keys(P).map(k=>`<button type="button" role="radio" data-k="${k}" style="background:var(${P[k].c})">${document.querySelector(`[data-p=${k}]`).closest('li').querySelector('img').outerHTML.replace(/alt="[^"]*"/,'alt=""')}${P[k].n}</button>`).join('');
 $('spots').innerHTML=SPOTS.map(s=>`<button type="button">${s}</button>`).join('');
 const n=new Date(),z=x=>String(x).padStart(2,'0');$('day').min=`${n.getFullYear()}-${z(n.getMonth()+1)}-${z(n.getDate())}`;
 const paint=()=>{$('picks').querySelectorAll('button').forEach(b=>b.setAttribute('aria-checked',b.dataset.k===o.prog));
