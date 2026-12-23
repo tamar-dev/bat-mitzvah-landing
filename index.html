@@ -188,7 +188,7 @@ if(self!==top&&/[?&]paid=1/.test(location.search)){document.documentElement.styl
 <script>
 {
 // כתובת ה-exec של Google Apps Script. כל עוד ריק, הכפתור מציע לשלוח בקשה במייל
-const SEND='';
+const SEND='https://script.google.com/macros/s/AKfycbx3Ip5EIvVAt7jxTt1Gja_kv9xSg-BR3UPK8gaMwjZiXLMHkS_qJEXFF6iZ25C3E5c5Ug/exec';
 // קישורי תשלום ישירים ב-SUMIT, אחד לכל אפשרות. כל עוד ריק נפתח הקטלוג, והלקוחה בוחרת בו שוב
 const CATALOG='https://pay.sumit.co.il/8bq1ev/8bqmew/',PAY={keter:'',shia:'',shia2:'',zehut:'',zehut2:''};
 const P={keter:{n:'אל הכתר',c:'--peach',s:'תכנית אל הכתר'},shia:{n:'שעת השיא',c:'--pink',s:'שעת השיא',s2:'שעת השיא+ שילוב תמונות',add:'להוסיף נאום עם תמונות אישיות (בתוספת תשלום)',l:' + נאום ותמונות אישיות'},zehut:{n:'זכו(כי)ת מגדלת',c:'--sky',s:'זכוכית מגדלת',s2:'זכוכית מגדלת+ שילוב תמונות',add:'לשלב תמונות אישיות (בתוספת תשלום)',l:' + תמונות אישיות'}};
@@ -223,20 +223,22 @@ const bad=()=>{if(o.step===0)return!o.prog&&['בחרי תכנית כדי להמ�
  if(o.step===1){if(!val('day'))return['בחרי את תאריך האירוע.','day'];if(val('day')<$('day').min)return['התאריך כבר עבר. בחרי תאריך עתידי.','day'];return!o.spot&&['בחרי נקודת איסוף.']}
  if(val('name').length<2)return['איך קוראים לך?','name'];if(!tel(val('phone')))return['מספר הטלפון לא תקין. בדקי שוב.','phone'];if(val('phone2')&&!tel(val('phone2')))return['הטלפון הנוסף לא תקין. תקני או השאירי ריק.','phone2'];
  if(!val('email')||!$('email').checkValidity())return['כתובת המייל לא תקינה. בדקי שוב.','email'];if(!val('street'))return['חסרים רחוב ומספר בית.','street'];return!val('city')&&['חסרה עיר.','city']};
+let test=false;
 const pay=bank=>{const k=key();$('sum').innerHTML='<span></span><b></b>';$('sum').firstChild.textContent=`${label()}, ${$('heb').textContent}, איסוף ב${o.spot}. כולל השכרת האונקי.`;$('sum').lastChild.textContent=PRICE[k]+' ₪';
- const demo=!SEND;$('demo').hidden=$('mock').hidden=!demo;$('payarea').hidden=false;$('pf').hidden=$('paid').hidden=$('full').hidden=demo;
- if(demo){$('pickhint').hidden=true;$('mitem').textContent=o.add?P[o.prog].s2:P[o.prog].s;$('msum').textContent=PRICE[k]+' ₪';$('mpay').textContent=`תשלום (${PRICE[k]} ₪)`;$('bank').textContent='כאן יוצגו פרטי החשבון להעברה';tab(false)}else{const u=PAY[k]||CATALOG;$('pf').src=u;$('full').href=u;const h=$('pickhint');h.hidden=!!PAY[k];h.textContent=`בחרי כאן ״${o.add?P[o.prog].s2:P[o.prog].s}״ והמשיכי לתשלום.`;$('bank').textContent=bank||'';$('tbank').hidden=!bank;tab(false)}go(3)};
+ const demo=!SEND||test;$('demo').innerHTML=test?'<strong>ניסיון:</strong> ההזמנה נשמרה והמיילים נשלחים באמת. רק התשלום מדומה, ואין חיוב.':$('demo').innerHTML;$('demo').hidden=$('mock').hidden=!demo;$('payarea').hidden=false;$('pf').hidden=$('paid').hidden=$('full').hidden=demo;
+ if(demo){$('pickhint').hidden=true;$('mitem').textContent=o.add?P[o.prog].s2:P[o.prog].s;$('msum').textContent=PRICE[k]+' ₪';$('mpay').textContent=`תשלום (${PRICE[k]} ₪)`;$('bank').textContent=bank||'כאן יוצגו פרטי החשבון להעברה';tab(false)}else{const u=PAY[k]||CATALOG;$('pf').src=u;$('full').href=u;const h=$('pickhint');h.hidden=!!PAY[k];h.textContent=`בחרי כאן ״${o.add?P[o.prog].s2:P[o.prog].s}״ והמשיכי לתשלום.`;$('bank').textContent=bank||'';$('tbank').hidden=!bank;tab(false)}go(3)};
 const tab=b=>{$('pcard').hidden=b;$('pbank').hidden=!b;$('tcard').setAttribute('aria-pressed',!b);$('tbank').setAttribute('aria-pressed',b)};
 $('tcard').addEventListener('click',()=>tab(false));$('tbank').addEventListener('click',()=>tab(true));
 $('f').addEventListener('submit',async e=>{e.preventDefault();if(o.step===3||$('next').disabled)return;const b=bad();if(b)return msg(b[0],b[1]&&$(b[1]));if(o.step<2)return go(o.step+1);
  if(!SEND)return pay();
  o.id||=crypto.randomUUID();keep();$('next').disabled=true;msg('שומרים את ההזמנה...');
- try{const d={type:'order',id:o.id,program:key(),spot:o.spot,website:$('site2').value};FIELDS.forEach(i=>d[i]=val(i));const a=await post(d);if(a.status==='ok')pay(a.bank);else msg(a.status==='invalid'?'אחד הפרטים לא תקין. בדקי שוב.':'לא הצלחנו לשמור את ההזמנה. נסי שוב, או התקשרי: 052-7155341')}
+ try{const d={type:'order',id:o.id,program:key(),spot:o.spot,website:$('site2').value};FIELDS.forEach(i=>d[i]=val(i));const a=await post(d);if(a.status==='ok'){test=!!a.test;pay(a.bank)}else msg(a.status==='invalid'?'אחד הפרטים לא תקין. בדקי שוב.':'לא הצלחנו לשמור את ההזמנה. נסי שוב, או התקשרי: 052-7155341')}
  catch{msg('אין תקשורת כרגע. הפרטים נשמרו כאן, נסי שוב או התקשרי: 052-7155341')}
  $('next').disabled=false});
 let ended=false;
 const finish=how=>{if(ended)return;ended=true;$('f').hidden=$('dots').hidden=true;$('pf').removeAttribute('src');$('done').hidden=false;$('wt').textContent='מזל טוב לכלת השמחה!';
  $('donet').textContent=how==='bank'?'ההזמנה נרשמה. אחרי שנקבל את האסמכתא נשריין את התאריך ונשלח מייל עם כל הקבצים.':'ההזמנה נרשמה. מילכה תוודא את התשלום, ובתוך יום עסקים יגיע מייל עם הקבצים ותיאום האונקי.';
+ if(test)$('donet').textContent='הניסיון עבר! התשלום המדומה אושר לבד, ותוך כדקה יגיעו המיילים עם אישור ההזמנה והקבצים.';
  if(!SEND)$('donet').textContent='הדמיה, לא נרשמה הזמנה ולא בוצע תשלום. כך תיראה ההודעה ללקוחה: '+$('donet').textContent;
  if(SEND&&o.id)post({type:'paid',id:o.id,how}).catch(()=>{});try{sessionStorage.removeItem('order')}catch{}$('wiz').scrollIntoView({block:'start'});$('wt').focus({preventScroll:true})};
 $('paid').addEventListener('click',()=>finish('card'));$('mpay').addEventListener('click',()=>finish('card'));$('sent').addEventListener('click',()=>finish('bank'));
