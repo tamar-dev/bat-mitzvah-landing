@@ -220,6 +220,13 @@ summary { cursor: pointer; min-height: 44px; padding: 10px 0; color: var(--blue)
   .task button { grid-column: 2; justify-self: start; }
   .kps { grid-template-columns: 1fr 1fr; }
 }
+/* מקום לתג של Netlify בפינה התחתונה, רק כשהוא קיים */
+body:has(script[data-nf-variant]) #side { padding-bottom: 72px; }
+@media (max-width: 720px) {
+  body:has(script[data-nf-variant]) #side { padding-bottom: 66px; }
+  body:has(script[data-nf-variant]) main { padding-bottom: 170px; }
+  body:has(script[data-nf-variant]) #toast { bottom: 144px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .cf { display: none; }
   .done i { transition: none; }
