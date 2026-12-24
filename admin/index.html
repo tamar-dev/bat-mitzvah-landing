@@ -243,6 +243,29 @@ dialog::backdrop { background: #0d1734aa; }
 .qk { margin: -4px 0 0; }
 dialog details .g { padding-top: 6px; }
 
+/* ---------- כרטיס לקוחה ---------- */
+.csum { color: var(--soft); margin: -8px 0 0; }
+.cust { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 0 32px; align-items: start; }
+.cust > div > h2:first-child { margin-top: var(--s1); }
+.sheet.os { container-type: inline-size; }
+.panel.facts > p { margin: 0 0 4px; color: var(--ink); overflow-wrap: anywhere; }
+.tl { list-style: none; margin: 0; padding: 0; overflow-wrap: anywhere; }
+.tl li { position: relative; padding: 0 0 18px; padding-inline-start: 20px; margin-inline-start: 6px; border-inline-start: 2px solid var(--line); }
+.tl li:last-child { border-color: transparent; padding-bottom: 0; }
+.tl li::before { content: ''; position: absolute; inset-inline-start: -7px; top: 5px; width: 12px; height: 12px; border-radius: 50%; background: var(--surface); border: 2px solid var(--edge); }
+.tl .ok::before { background: var(--green); border-color: var(--green); }
+.tl .now::before { background: var(--blue); border-color: var(--blue); }
+.tl .bad::before { background: var(--red); border-color: var(--red); }
+.tl time { display: block; color: var(--soft); font-size: var(--small); }
+.tocust { display: flex; justify-content: space-between; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: var(--r); padding: 10px 14px; font-weight: 500; }
+.tocust .btn { flex: none; }
+.cu { color: var(--blue); text-decoration: none; }
+.cu:hover { text-decoration: underline; }
+@media (max-width: 1000px) {
+  .cust { grid-template-columns: minmax(0, 1fr); }
+  .cust > div + div > h2:first-child { margin-top: 28px; }
+}
+
 /* ---------- לוח האונקים ---------- */
 .bh { margin: 28px 0 var(--s1); }
 .bh h2 { font-size: var(--mid); }
@@ -430,6 +453,9 @@ const demo = (() => {
       orders.push(o);
     }
   });
+  /* לקוחה חוזרת, לכרטיס הלקוחה */
+  const { name, phone, email, street, city } = orders[2];
+  Object.assign(orders[26], { name, phone, email, street, city });
   orders.forEach((o, i) => {
     if (o.pay === 'paid') o.paidAt = o.at + 36e5;
     if (i < 7) o.from = src[i];
@@ -471,7 +497,7 @@ const demo = (() => {
     L('l1', '', '', 'demo20@example.com', 'תקציר מהדף', 'אל הכתר', 'חדשה'),
     L('l2', 'רחל לוי', '0505550101', 'demo1@example.com', 'טריילר מהדף', 'אל הכתר', 'הזמינה', { order: 'demo-1' }),
     L('l4', 'מלכה דיין', '', 'demo21@example.com', 'טריילר מהדף', 'שעת השיא', 'חדשה', { consent: 'כן', at: ago(30) }),
-    L('l3', 'יעל אדלר', '0505550130', '', 'טלפון', 'שעת השיא', 'מתלבטת', { next: day(0), notes: 'רוצה להתייעץ עם המשפחה' }),
+    L('l3', 'יעל אדלר', '0505550230', '', 'טלפון', 'שעת השיא', 'מתלבטת', { next: day(0), notes: 'רוצה להתייעץ עם המשפחה' }),
   ];
   orders.slice(7).forEach((o, i) => {
     if (i % 2)
@@ -765,6 +791,7 @@ const $ = (i) => document.getElementById(i);
 let S = null,
   tab = 'today',
   card = '',
+  cust = '',
   q = '',
   f = 'open',
   busy = false,
@@ -924,9 +951,9 @@ const closed = (o) =>
   o.pay === 'cancelled' || (o.pay === 'paid' && o.onki === 'הוחזר') || (o.pay === 'waiting' && o.day < S.today);
 const link = (id) => '#orders/' + encodeURIComponent(id);
 const short = (d) => +d.slice(8) + '/' + +d.slice(5, 7) + (d.slice(0, 4) === S.today.slice(0, 4) ? '' : '/' + d.slice(2, 4));
-const line = (o) =>
-  `<a class="ord" href="${link(o.id)}" target="_self" ${o.id === card ? 'aria-current="true"' : ''}><span><b>${short(o.day)}</b><small>${week(o.day)}, ${heb(o.day)}</small></span><span><b>${e(o.name)}</b>${unseen.has(o.id) ? ' <em>חדש</em>' : ''}<small>${e(o.program)}, ${e(o.spot)}</small></span>${bars(o)}</a>`;
-const list = (L) => L.map(line).join('');
+const line = (o, own) =>
+  `<a class="ord" href="${link(o.id)}" target="_self" ${o.id === card ? 'aria-current="true"' : ''}><span><b>${short(o.day)}</b><small>${week(o.day)}, ${heb(o.day)}</small></span><span><b>${e(own ? o.program : o.name)}</b>${unseen.has(o.id) ? ' <em>חדש</em>' : ''}<small>${own ? `${e(o.spot)}, ${e(o.sum)} ₪` : `${e(o.program)}, ${e(o.spot)}`}</small></span>${bars(o)}</a>`;
+const list = (L) => L.map((o) => line(o)).join('');
 const empty = (title, text, x) =>
   `<div class="empty"><h2>${title}</h2><p>${text}</p>${x ? `<div class="acts">${x}</div>` : ''}</div>`;
 const gap = (d) => Math.round((new Date(d + 'T12:00') - new Date(S.today + 'T12:00')) / 864e5),
@@ -968,11 +995,95 @@ const STAGES = {
 let lf = '',
   lq = '',
   llimit = 40;
+const leadTag = (l) =>
+  due(l)
+    ? tag(l.next === S.today ? 'לחזור היום' : 'היה צריך לחזור ב-' + short(l.next), 'h')
+    : gone(l)
+      ? tag(l.order ? 'הזמינה' : l.stage, l.stage === 'לא רלוונטי' && !l.order ? 'o' : '')
+      : tag(l.stage + (l.next ? ', לחזור ב-' + short(l.next) : ''), 'w');
+/* שם, ואם אין שם: טלפון או מייל, שמוצגים משמאל לימין */
+const nameHtml = (s) => (/^[\d+@\w.-]+$/.test(s) ? `<bdi dir="ltr">${e(s)}</bdi>` : e(s));
+/* ---------- לקוחה: כל ההזמנות והפניות עם אותו טלפון או אותו מייל. מגיעים אליה ממזהה של הזמנה או של פנייה ---------- */
+const custLink = (id) => '#customer/' + encodeURIComponent(id);
+const customer = (id) => {
+  const all = [...S.orders, ...S.leads],
+    first = all.find((r) => r.id === id);
+  if (!first) return null;
+  const mine = new Set([first]),
+    keys = new Set(),
+    keysOf = (r) =>
+      [r.id, r.order, r.phone && 'tel:' + digits(r.phone), r.email && 'mail:' + r.email.trim().toLowerCase()].filter(Boolean);
+  /* עוברים שוב עד שלא מצטרף אף רישום: טלפון אחד יכול לחבר שני מיילים */
+  keysOf(first).forEach((k) => keys.add(k));
+  for (let n = 0; n !== mine.size; ) {
+    n = mine.size;
+    all.forEach((r) => {
+      if (mine.has(r) || !keysOf(r).some((k) => keys.has(k))) return;
+      mine.add(r);
+      keysOf(r).forEach((k) => keys.add(k));
+    });
+  }
+  const newest = (a, b) => b.at - a.at,
+    orders = S.orders.filter((o) => mine.has(o)).sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : newest(a, b))),
+    leads = S.leads.filter((l) => mine.has(l)).sort(newest),
+    recs = [...[...orders].sort(newest), ...leads],
+    uniq = (L) => [...new Set(L.map((x) => String(x || '').trim()).filter(Boolean))],
+    names = uniq(recs.map((r) => r.name)),
+    phones = uniq([...recs.map((r) => digits(r.phone)), ...recs.map((r) => digits(r.phone2))]),
+    emails = uniq(recs.map((r) => (r.email || '').toLowerCase()));
+  return {
+    id,
+    orders,
+    leads,
+    names,
+    phones,
+    emails,
+    name: names[0] || phones[0] || emails[0] || 'בלי שם',
+    live: orders.filter((o) => o.pay !== 'cancelled').sort((a, b) => a.at - b.at),
+    paid: orders.reduce((n, o) => n + (o.pay === 'paid' ? +o.sum || 0 : 0), 0),
+    places: uniq(orders.map((o) => [o.street, o.city].filter(Boolean).join(', '))),
+    from: uniq(orders.map((o) => o.from)),
+  };
+};
+const NTH = ['ראשונה', 'שנייה', 'שלישית', 'רביעית', 'חמישית', 'שישית', 'שביעית', 'שמינית', 'תשיעית', 'עשירית'];
+const custLine = (o) => {
+  const L = customer(o.id).live,
+    i = L.indexOf(o),
+    s = L.length > 1 ? 'לקוחה חוזרת' : 'לקוחה חדשה';
+  return i < 0 ? (L.length ? 'יש לה גם הזמנות אחרות' : 'אין לה הזמנה פעילה') : s + ', הזמנה ' + (NTH[i] || 'מספר ' + (i + 1));
+};
+/* מה קרה: הזמנות, פניות ויומן, מהחדש לישן, בקבוצות לפי יום והזמנה */
+const events = (c) => {
+  const E = [],
+    ids = new Map(c.orders.map((o) => [o.id, o])),
+    added = new Set();
+  S.log.forEach(([at, , id, text]) => {
+    if (ids.has(id)) {
+      if (text === 'ההזמנה נוספה ידנית') added.add(id);
+      E.push([at, ids.get(id), text.replace(/^אונקי: אצל הלקוחה/, 'האונקי נמסר לה').replace(/^אונקי: הוחזר/, 'האונקי הוחזר')]);
+    } else if (!id && c.emails.some((m) => text.toLowerCase().startsWith('נשלח מייל אל ' + m + ':'))) E.push([at, null, text]);
+  });
+  c.orders.forEach((o) => added.has(o.id) || E.push([o.at, o, 'ההזמנה נרשמה']));
+  c.leads.forEach((l) => l.at && E.push([l.at, null, 'פנייה: ' + [l.source, l.program].filter(Boolean).join(', ')]));
+  const G = [];
+  E.sort((a, b) => b[0] - a[0]).forEach(([at, o, text]) => {
+    const day = new Date(at).toLocaleDateString('sv-SE'),
+      g = G[G.length - 1];
+    if (g && g.day === day && g.o === o) g.L.push(text);
+    else G.push({ day, o, L: [text] });
+  });
+  return G;
+};
+const eventRow = (g) => {
+  const t = g.L.join('\n'),
+    c = /בוטלה|נכשלה|עם תקלה/.test(t) ? 'bad' : g.day === S.today ? 'now' : /התשלום אושר|האונקי הוחזר/.test(t) ? 'ok' : '';
+  return `<li class="${c}"><time datetime="${g.day}">${g.day === S.today ? 'היום' : +g.day.slice(8) + '/' + +g.day.slice(5, 7) + '/' + g.day.slice(2, 4)}${g.o ? ', ' + e(g.o.program) : ''}</time>${g.L.map(e).join('<br>')}</li>`;
+};
 const leadRow = (l) => {
   const o = l.order && S.orders.find((o) => o.id === l.order),
     who = l.name || l.phone || l.email,
     B = (a, t, c, k) => `<button class="${c}" data-a="${a}" data-${k || 'id'}="${e(l.id)}">${t}</button>`;
-  return `<div class="ld"><div><b>${/^[\d+@\w.-]+$/.test(who) ? `<bdi dir="ltr">${e(who)}</bdi>` : e(who)}</b> ${due(l) ? tag(l.next === S.today ? 'לחזור היום' : 'היה צריך לחזור ב-' + short(l.next), 'h') : gone(l) ? tag(l.order ? 'הזמינה' : l.stage, l.stage === 'לא רלוונטי' && !l.order ? 'o' : '') : tag(l.stage + (l.next ? ', לחזור ב-' + short(l.next) : ''), 'w')}<p>${e(
+  return `<div class="ld"><div><b><a class="cu" href="${custLink(l.id)}" target="_self">${nameHtml(who)}</a></b> ${leadTag(l)}<p>${e(
     [
       l.program,
       l.day && 'אירוע ב-' + il(l.day),
@@ -1299,6 +1410,7 @@ const V = {
         (o.onki === 'אצל הלקוחה' && o.day < S.today ? B('mail', 'תזכורת במייל', 'back') : '') +
         (o.onki ? B('onki', 'ביטול הסימון', '') : p.email ? B('rep', 'מייל לנציגה') : '');
     return `<div class="head"><h1>${e(o.name)}</h1>${close}</div><p class="sub">${e(o.program)}, ${o.sum} ₪<br>${week(o.day)}, ${il(o.day)} (${heb(o.day)})<br>איסוף: ${e(o.spot)}${o.unit ? ', אונקי ' + e(o.unit) : ''}</p>${o.notes ? `<p class="note">${e(o.notes)}</p>` : ''}
+<div class="tocust"><span>${custLine(o)}</span><a class="btn q" href="${custLink(o.id)}" target="_self">לכרטיס הלקוחה</a></div>
 <div class="next"><h2>הצעד הבא</h2><p>${e(n.text)}${o.pay === 'cancelled' && o.reason ? ' הסיבה: ' + e(o.reason) : ''}</p>${n.a ? `<button data-a="${n.a}" data-id="${o.id}" ${n.v ? `data-v="${e(n.v)}"` : ''}>${e(n.label)}</button>` : ''}</div>
 <div class="acts"><a class="btn q" href="tel:${e(o.phone)}" target="_self"><bdi dir="ltr">${e(o.phone)}</bdi></a>${`<button class="q" data-a="mail" data-id="${o.id}">מייל</button><button class="q" data-a="edit" data-id="${o.id}">עריכה</button>`}</div>
 ${o.pay === 'cancelled' ? '' : T('תשלום', ['ממתין', 'לאימות', 'שולם'], ['waiting', 'reported', 'paid'].indexOf(o.pay), paid ? '' : B('approve', 'התשלום התקבל')) + T('קבצים', C, paid ? C.indexOf(o.content) : -1, files) + T('אונקי', ['אצל הנציגה', 'אצל הלקוחה', 'הוחזר'], paid ? ['', 'אצל הלקוחה', 'הוחזר'].indexOf(o.onki) : -1, usb)}
@@ -1308,6 +1420,47 @@ ${o.pay === 'cancelled' ? '' : T('תשלום', ['ממתין', 'לאימות', '�
       .map((l) => `<li><time>${when(l[0])}</time> ${e(l[3])} <span class="hint">(${e(l[1])})</span></li>`)
       .join('')}</ul>
 <details><summary>עוד פעולות</summary><div class="acts"><a class="btn q" href="${e(wa(o.phone, 'שלום ' + o.name + ', זו ההזמנה לבת המצווה ב-' + il(o.day) + '. '))}">וואטסאפ</a>${o.pay !== 'cancelled' ? `<button class="x" data-a="cancel" data-id="${o.id}">ביטול ההזמנה</button>` : ''}</div></details>`;
+  },
+  customer() {
+    const c = customer(cust),
+      close = '<button class="q" data-a="home">חזרה</button>';
+    if (!c)
+      return `<div class="head"><h1>הלקוחה לא נמצאה</h1>${close}</div><p>ייתכן שהקישור ישן או שלא הועתק במלואו.</p>`;
+    const n = c.live.length,
+      tel = c.phones[0],
+      /* המייל וההזמנה הבאה: לפי האירוע הקרוב, ואם אין, לפי ההזמנה האחרונה */
+      main = [...c.orders].reverse().find((o) => !closed(o)) || c.orders[0],
+      open = c.leads.find((l) => !gone(l)),
+      ask = !main && c.leads.find(mayMail),
+      G = events(c),
+      sum = [
+        n > 1 ? 'לקוחה חוזרת, ' + n + ' הזמנות' : n ? 'הזמנה אחת' : c.orders.length ? 'אין הזמנה פעילה' : 'עוד לא הזמינה',
+        c.paid && 'שילמה ' + c.paid.toLocaleString('he-IL') + ' ₪',
+      ]
+        .filter(Boolean)
+        .join(', '),
+      ltr = (s) => `<bdi dir="ltr">${e(s)}</bdi>`,
+      facts = [
+        ...c.emails.map(ltr),
+        ...c.places.map(e),
+        c.phones.length > 1 && 'טלפון נוסף: ' + c.phones.slice(1).map(ltr).join(', '),
+        c.names.length > 1 && 'רשומה גם בשם: ' + e(c.names.slice(1).join(', ')),
+        c.from.length && 'הגיעה דרך: ' + e(c.from.join(', ')),
+        ...c.orders.filter((o) => o.notes).map((o) => 'הערה מההזמנה ל-' + short(o.day) + ': ' + e(o.notes)),
+      ].filter(Boolean);
+    return `<div class="head"><h1>${nameHtml(c.name)}</h1>${close}</div><p class="csum">${sum}</p>
+<div class="acts">${tel ? `<a class="btn q" href="tel:${e(tel)}" target="_self">${ltr(tel)}</a><a class="btn q" href="${e(wa(tel, 'שלום' + (c.names[0] ? ' ' + c.names[0] : '') + ', '))}">וואטסאפ</a>` : ''}${main ? `<button class="q" data-a="mail" data-id="${e(main.id)}">מייל</button>` : ask ? `<button class="q" data-a="leadmail" data-id="${e(ask.id)}">מייל</button>` : ''}<button class="${c.leads.some(due) ? 'q' : ''}" data-a="new" ${main ? `data-id="${e(c.id)}"` : `data-lead="${e((open || c.leads[0]).id)}"`}>הזמנה חדשה</button></div>
+<div class="cust"><div>${c.orders.length ? `<h2>הזמנות</h2><div class="sheet os">${c.orders.map((o) => line(o, true)).join('')}</div>` : ''}${
+      c.leads.length
+        ? `<h2>פניות</h2><div class="sheet">${c.leads
+            .map(
+              (l) =>
+                `<div class="iss"><div><b>${e(l.program || 'פנייה')}</b> ${leadTag(l)}<p>${e([l.source, l.day && 'אירוע ב-' + il(l.day), l.at && new Date(l.at).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric', year: '2-digit' })].filter(Boolean).join(' · '))}</p>${l.notes ? `<p class="say">${e(l.notes)}</p>` : ''}</div>${l.order ? '' : `<button class="${due(l) ? '' : 'q'}" data-a="lead" data-id="${e(l.id)}">עדכון</button>`}</div>`,
+            )
+            .join('')}</div>`
+        : ''
+    }${facts.length ? `<h2>פרטים</h2><div class="panel facts">${facts.map((s) => `<p>${s}</p>`).join('')}</div>` : ''}</div>
+<div><h2>מה קרה</h2><div class="panel"><ul class="tl">${G.slice(0, 15).map(eventRow).join('')}</ul>${G.length > 15 ? `<details><summary>להציג את כל ההיסטוריה</summary><ul class="tl">${G.slice(15).map(eventRow).join('')}</ul></details>` : ''}${S.log.length >= 1500 ? '<p class="hint">פעולות ישנות מאוד לא מוצגות כאן.</p>' : ''}</div></div></div>`;
   },
   leads() {
     if (!lf) lf = S.leads.some(due) ? 'due' : 'new';
@@ -1472,7 +1625,7 @@ const rows = () => {
 };
 const side = matchMedia('(min-width: 1200px)');
 side.addEventListener('change', () => S && card && !$('dlg').open && draw());
-/* ---------- כתובות: #today, #orders, #orders/<מזהה>, #leads, #onki, #stats, #settings ---------- */
+/* ---------- כתובות: #today, #orders, #orders/<מזהה>, #customer/<מזהה של הזמנה או פנייה>, #leads, #onki, #stats, #settings ---------- */
 const TABS = { today: 'היום', orders: 'הזמנות', leads: 'פניות', onki: 'אונקים', stats: 'נתונים', settings: 'הגדרות' };
 const ICON = {
   today: '<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/>',
@@ -1488,12 +1641,12 @@ const ICON = {
 const icon = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
 const parse = () => {
   const [t, id = ''] = location.hash.slice(1).split('/');
-  tab = Object.hasOwn(TABS, t) ? t : 'today';
+  tab = Object.hasOwn(TABS, t) || (t === 'customer' && id) ? t : 'today';
+  card = cust = '';
   try {
-    card = tab === 'orders' ? decodeURIComponent(id) : '';
-  } catch (x) {
-    card = '';
-  }
+    if (tab === 'orders') card = decodeURIComponent(id);
+    if (tab === 'customer') cust = decodeURIComponent(id);
+  } catch (x) {}
 };
 /* forward: מעבר בלחיצה מתחיל מראש הדף. "אחורה" בדפדפן חוזר לאותו מקום */
 let forward = false,
@@ -1521,7 +1674,7 @@ addEventListener('hashchange', () => {
   }
   draw();
   if (!beside || tab !== 'orders') scrollTo(0, f ? 0 : scrolls[here] || 0);
-  ((old && !card && $('m').querySelector(`a[href="${CSS.escape(link(old))}"]`)) || $('m').querySelector('h1')).focus({
+  ((old && tab === 'orders' && !card && $('m').querySelector(`a[href="${CSS.escape(link(old))}"]`)) || $('m').querySelector('h1')).focus({
     preventScroll: true,
   });
 });
@@ -1548,7 +1701,7 @@ const draw = () => {
   const el = document.activeElement,
     was = $('app').contains(el) ? mark(el) || 'h1' : '';
   const item = (k) =>
-    `<a href="#${k}" target="_self" data-tab="${k}" ${k === tab ? 'aria-current="page"' : ''}>${icon(k)}<span>${TABS[k]}</span>${k === 'today' && S.tasks.length ? `<span class="n" aria-label="${S.tasks.length} משימות">${S.tasks.length}</span>` : ''}</a>`;
+    `<a href="#${k}" target="_self" data-tab="${k}" ${k === (!cust ? tab : customer(cust)?.orders.length === 0 ? 'leads' : 'orders') ? 'aria-current="page"' : ''}>${icon(k)}<span>${TABS[k]}</span>${k === 'today' && S.tasks.length ? `<span class="n" aria-label="${S.tasks.length} משימות">${S.tasks.length}</span>` : ''}</a>`;
   $('nav').innerHTML =
     ['today', 'orders', 'leads', 'onki'].map(item).join('') +
     `<button type="button" id="mo" data-a="more" aria-expanded="false" aria-controls="sub" class="${tab === 'stats' || tab === 'settings' ? 'in' : ''}">${icon('more')}<span>עוד</span></button><div id="sub">${item('stats')}${S.owner ? item('settings') : ''}<div class="foot"><span id="who">${e(whoText())}</span><button type="button" data-a="fresh">${icon('fresh')}<span>רענון</span></button><button type="button" id="out" data-a="out">${icon('out')}<span>יציאה</span></button></div></div>`;
@@ -1563,7 +1716,7 @@ const draw = () => {
   const h = $('m').querySelector('h1');
   document.body.classList.toggle('wide-page', tab === 'orders' || tab === 'onki');
   h.tabIndex = -1;
-  document.title = (card ? h.textContent : TABS[tab]) + ' | ניהול הזמנות';
+  document.title = (card || cust ? h.textContent : TABS[tab]) + ' | ניהול הזמנות';
   /* הציור מחדש מוחק את הסימון של המקלדת, ולכן מחזירים אותו לאותו כפתור או לכותרת */
   if (was && document.activeElement === document.body) ($('app').querySelector(was) || h).focus({ preventScroll: true });
 };
@@ -1723,7 +1876,7 @@ const bye = () => {
   S = null;
   isDemo = false;
   tab = 'today';
-  card = q = here = '';
+  card = cust = q = here = '';
   limit = 40;
   depth = 0;
   history.replaceState(null, '', location.pathname);
@@ -1923,6 +2076,7 @@ const A = {
     $('dn').hidden = true;
   },
   back: () => (depth && !side.matches ? history.back() : go('orders')),
+  home: () => (depth ? history.back() : go(customer(cust)?.orders.length === 0 ? 'leads' : 'orders')),
   flt: (d) => {
     if (d.v !== 'pick') delete FILTERS.pick;
     f = d.v;
@@ -2198,8 +2352,16 @@ const A = {
   new: (d) => {
     const o = S.orders.find((o) => o.id === d.edit),
       l = S.leads.find((l) => l.id === d.lead) || {},
+      c = d.id && customer(d.id),
       k = l.id ? progOf(l.program) : 'keter',
-      v = o || {
+      v = o ||
+        (c && {
+          name: c.names[0],
+          phone: c.phones[0],
+          email: c.emails[0],
+          street: c.live.at(-1)?.street,
+          city: c.live.at(-1)?.city,
+        }) || {
         name: l.name,
         phone: l.phone,
         email: l.email,
@@ -2232,7 +2394,7 @@ const A = {
       o ? { id: o.id } : {},
       '',
       o ? 'ההזמנה עודכנה' : 'ההזמנה נוספה',
-      o?.id || l.id,
+      o?.id || l.id || d.id,
     );
     $('f-key').onchange = (x) => ($('f-sum').value = S.programs[x.target.value]?.price ?? '');
   },

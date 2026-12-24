@@ -73,6 +73,9 @@ const demo = (() => {
       orders.push(o);
     }
   });
+  /* לקוחה חוזרת, לכרטיס הלקוחה */
+  const { name, phone, email, street, city } = orders[2];
+  Object.assign(orders[26], { name, phone, email, street, city });
   orders.forEach((o, i) => {
     if (o.pay === 'paid') o.paidAt = o.at + 36e5;
     if (i < 7) o.from = src[i];
@@ -114,7 +117,7 @@ const demo = (() => {
     L('l1', '', '', 'demo20@example.com', 'תקציר מהדף', 'אל הכתר', 'חדשה'),
     L('l2', 'רחל לוי', '0505550101', 'demo1@example.com', 'טריילר מהדף', 'אל הכתר', 'הזמינה', { order: 'demo-1' }),
     L('l4', 'מלכה דיין', '', 'demo21@example.com', 'טריילר מהדף', 'שעת השיא', 'חדשה', { consent: 'כן', at: ago(30) }),
-    L('l3', 'יעל אדלר', '0505550130', '', 'טלפון', 'שעת השיא', 'מתלבטת', { next: day(0), notes: 'רוצה להתייעץ עם המשפחה' }),
+    L('l3', 'יעל אדלר', '0505550230', '', 'טלפון', 'שעת השיא', 'מתלבטת', { next: day(0), notes: 'רוצה להתייעץ עם המשפחה' }),
   ];
   orders.slice(7).forEach((o, i) => {
     if (i % 2)

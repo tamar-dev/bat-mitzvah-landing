@@ -240,6 +240,29 @@ dialog::backdrop { background: #0d1734aa; }
 .qk { margin: -4px 0 0; }
 dialog details .g { padding-top: 6px; }
 
+/* ---------- כרטיס לקוחה ---------- */
+.csum { color: var(--soft); margin: -8px 0 0; }
+.cust { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 0 32px; align-items: start; }
+.cust > div > h2:first-child { margin-top: var(--s1); }
+.sheet.os { container-type: inline-size; }
+.panel.facts > p { margin: 0 0 4px; color: var(--ink); overflow-wrap: anywhere; }
+.tl { list-style: none; margin: 0; padding: 0; overflow-wrap: anywhere; }
+.tl li { position: relative; padding: 0 0 18px; padding-inline-start: 20px; margin-inline-start: 6px; border-inline-start: 2px solid var(--line); }
+.tl li:last-child { border-color: transparent; padding-bottom: 0; }
+.tl li::before { content: ''; position: absolute; inset-inline-start: -7px; top: 5px; width: 12px; height: 12px; border-radius: 50%; background: var(--surface); border: 2px solid var(--edge); }
+.tl .ok::before { background: var(--green); border-color: var(--green); }
+.tl .now::before { background: var(--blue); border-color: var(--blue); }
+.tl .bad::before { background: var(--red); border-color: var(--red); }
+.tl time { display: block; color: var(--soft); font-size: var(--small); }
+.tocust { display: flex; justify-content: space-between; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: var(--r); padding: 10px 14px; font-weight: 500; }
+.tocust .btn { flex: none; }
+.cu { color: var(--blue); text-decoration: none; }
+.cu:hover { text-decoration: underline; }
+@media (max-width: 1000px) {
+  .cust { grid-template-columns: minmax(0, 1fr); }
+  .cust > div + div > h2:first-child { margin-top: 28px; }
+}
+
 /* ---------- לוח האונקים ---------- */
 .bh { margin: 28px 0 var(--s1); }
 .bh h2 { font-size: var(--mid); }
