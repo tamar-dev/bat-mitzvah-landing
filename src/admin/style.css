@@ -184,6 +184,7 @@ dialog::backdrop { background: #0d1734aa; }
 .ord[aria-current] { background: var(--blue-pale); }
 .ord:focus-visible, .ev:focus-visible { outline-offset: -3px; }
 .ord b { font-weight: 600; }
+.ord em { font-style: normal; font-size: 13px; font-weight: 500; color: var(--blue); background: var(--blue-pale); border-radius: 6px; padding: 1px 7px; margin-inline-start: 4px; }
 .ord small { display: block; color: var(--soft); font-size: var(--small); line-height: 1.4; }
 .pg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; font-size: 13px; line-height: 1.35; }
 .pg > .tag { grid-column: 1/-1; }

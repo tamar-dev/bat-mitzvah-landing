@@ -49,14 +49,23 @@ const say = (s, u) => {
     );
 };
 const wa = (phone, text) => 'https:/' + '/wa.me/972' + phone.slice(1) + '?text=' + encodeURIComponent(text);
+/* מה שהעדכון ברקע צריך לדעת: התשובה האחרונה, מונה פעולות, תקלות ברצף, והזמנות שעוד לא נפתחו */
+let raw = '',
+  ticket = 0,
+  fails = 0;
+const unseen = new Set();
 const act = async (a, d, done, back) => {
   if (busy) return false;
   busy = true;
+  ticket++;
   if (!S && !isDemo) loading();
   document.body.setAttribute('aria-busy', 'true');
   say(a ? 'שומרים...' : S ? 'מרעננים...' : '');
   try {
-    const r = JSON.parse(await run('crm', token, a || '', d || {}));
+    const x = await run('crm', token, a || '', d || {}),
+      r = JSON.parse(x);
+    raw = x;
+    fails = 0;
     if (r.login) {
       show(false);
       say('');
@@ -155,7 +164,7 @@ const closed = (o) =>
 const link = (id) => '#orders/' + encodeURIComponent(id);
 const short = (d) => +d.slice(8) + '/' + +d.slice(5, 7) + (d.slice(0, 4) === S.today.slice(0, 4) ? '' : '/' + d.slice(2, 4));
 const line = (o) =>
-  `<a class="ord" href="${link(o.id)}" target="_self" ${o.id === card ? 'aria-current="true"' : ''}><span><b>${short(o.day)}</b><small>${week(o.day)}, ${heb(o.day)}</small></span><span><b>${e(o.name)}</b><small>${e(o.program)}, ${e(o.spot)}</small></span>${bars(o)}</a>`;
+  `<a class="ord" href="${link(o.id)}" target="_self" ${o.id === card ? 'aria-current="true"' : ''}><span><b>${short(o.day)}</b><small>${week(o.day)}, ${heb(o.day)}</small></span><span><b>${e(o.name)}</b>${unseen.has(o.id) ? ' <em>חדש</em>' : ''}<small>${e(o.program)}, ${e(o.spot)}</small></span>${bars(o)}</a>`;
 const list = (L) => L.map(line).join('');
 const empty = (title, text, x) =>
   `<div class="empty"><h2>${title}</h2><p>${text}</p>${x ? `<div class="acts">${x}</div>` : ''}</div>`;
@@ -490,8 +499,12 @@ const mark = (el) =>
           .filter((k) => k in el.dataset)
           .map((k) => `[data-${k}="${CSS.escape(el.dataset[k])}"]`)
           .join('')
-      : '';
+      : el.hash
+        ? `.${el.classList[0] || 'none'}[href="${CSS.escape(el.getAttribute('href'))}"]`
+        : '';
+const whoText = () => (fails > 1 ? 'אין חיבור, ייתכן שהנתונים לא עדכניים' : S.who);
 const draw = () => {
+  if (card) unseen.delete(card);
   if (tab === 'settings' && !S.owner) {
     tab = 'today';
     history.replaceState(null, '', '#today');
@@ -503,7 +516,7 @@ const draw = () => {
     `<a href="#${k}" target="_self" data-tab="${k}" ${k === tab ? 'aria-current="page"' : ''}>${icon(k)}<span>${TABS[k]}</span>${k === 'today' && S.tasks.length ? `<span class="n" aria-label="${S.tasks.length} משימות">${S.tasks.length}</span>` : ''}</a>`;
   $('nav').innerHTML =
     ['today', 'orders', 'leads', 'onki'].map(item).join('') +
-    `<button type="button" id="mo" data-a="more" aria-expanded="false" aria-controls="sub" class="${tab === 'stats' || tab === 'settings' ? 'in' : ''}">${icon('more')}<span>עוד</span></button><div id="sub">${item('stats')}${S.owner ? item('settings') : ''}<div class="foot"><span id="who">${e(S.who)}</span><button type="button" data-a="fresh">${icon('fresh')}<span>רענון</span></button><button type="button" id="out" data-a="out">${icon('out')}<span>יציאה</span></button></div></div>`;
+    `<button type="button" id="mo" data-a="more" aria-expanded="false" aria-controls="sub" class="${tab === 'stats' || tab === 'settings' ? 'in' : ''}">${icon('more')}<span>עוד</span></button><div id="sub">${item('stats')}${S.owner ? item('settings') : ''}<div class="foot"><span id="who">${e(whoText())}</span><button type="button" data-a="fresh">${icon('fresh')}<span>רענון</span></button><button type="button" id="out" data-a="out">${icon('out')}<span>יציאה</span></button></div></div>`;
   $('m').innerHTML = V[tab]();
   if ($('ls')) rows();
   const h = $('m').querySelector('h1');
@@ -664,6 +677,8 @@ const bye = () => {
     sessionStorage.removeItem('demo');
   } catch (e) {}
   token = '';
+  ticket++;
+  unseen.clear();
   S = null;
   isDemo = false;
   tab = 'today';
@@ -1183,6 +1198,63 @@ try {
 } catch (x) {}
 if (token || isDemo) act();
 else show(false);
-setInterval(() => {
-  if (S && !$('app').hidden && !$('dlg').open && !document.hidden && !busy && !undo && tab === 'today') act();
-}, 300000);
+/* ---------- עדכון ברקע: כל 15 שניות כשהמסך מוצג, ומיד כשחוזרים אליו.
+   לא מתעדכן באמצע פעולה, כשטופס או תפריט פתוחים, או כשעוד אפשר ללחוץ "ביטול" ---------- */
+let live,
+  flying = false;
+const free = () => S && !isDemo && !busy && !undo && !$('dlg').open && !$('app').hidden && !$('sub')?.classList.contains('open');
+const some = (L, one, many) => (L.length > 1 ? L.length + ' ' + many : L.length ? one + (L[0].name || L[0].email || L[0].phone) : '');
+const refresh = (r, x) => {
+  const pays = new Map(S.orders.map((o) => [o.id, o.pay])),
+    ids = new Set(S.leads.map((l) => l.id)),
+    orders = r.orders.filter((o) => !pays.has(o.id)),
+    paid = r.orders.filter((o) => o.pay === 'paid' && pays.has(o.id) && pays.get(o.id) !== 'paid'),
+    leads = r.leads.filter((l) => !ids.has(l.id) && !l.order);
+  orders.forEach((o) => unseen.add(o.id));
+  S = r;
+  raw = x;
+  /* בהגדרות יש טופס פתוח, ולכן המסך עצמו לא מצויר מחדש */
+  if (tab !== 'settings') {
+    const y = scrollY,
+      find = document.activeElement?.id === 'find' ? document.activeElement.selectionStart : -1,
+      open = !!$('m').querySelector('details[open]'),
+      inner = $('m').querySelector('.one')?.scrollTop || 0;
+    draw();
+    if (inner) $('m').querySelector('.one')?.scrollTo(0, inner);
+    if (find >= 0) $('find')?.setSelectionRange(find, find);
+    if (open) $('m').querySelector('details')?.setAttribute('open', '');
+    scrollTo(0, y);
+  }
+  const news = [
+    some(orders, 'הזמנה חדשה: ', 'הזמנות חדשות'),
+    some(paid, 'התקבל תשלום: ', 'תשלומים התקבלו'),
+    some(leads, 'פנייה חדשה: ', 'פניות חדשות'),
+  ].filter(Boolean);
+  if (news.length) say(news.join(' · '));
+};
+const poll = async () => {
+  clearTimeout(live);
+  if (free() && !flying && !document.hidden) {
+    flying = true;
+    const mine = ticket;
+    try {
+      const x = await Promise.race([run('crm', token, '', {}), new Promise((_, no) => setTimeout(no, 40000))]),
+        r = JSON.parse(x);
+      /* אם בינתיים נעשתה פעולה, התשובה הזו כבר ישנה */
+      if (mine === ticket && free()) {
+        fails = 0;
+        if (r.login) show(false);
+        else if (x !== raw) refresh(r, x);
+      }
+    } catch (err) {
+      if (mine === ticket) fails++;
+    }
+    flying = false;
+    if (S && $('who')) $('who').textContent = whoText();
+  }
+  clearTimeout(live);
+  live = setTimeout(poll, 15000);
+};
+document.addEventListener('visibilitychange', () => document.hidden || poll());
+addEventListener('focus', poll);
+live = setTimeout(poll, 15000);
