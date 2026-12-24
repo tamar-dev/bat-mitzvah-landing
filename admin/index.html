@@ -179,6 +179,16 @@ dialog::backdrop { background: #0d1734aa; }
 .sum { margin: 0; }
 .sum div { display: flex; justify-content: space-between; padding: 6px 0; color: var(--soft); font-size: var(--small); }
 .sum dd { margin: 0; color: var(--ink); font-weight: 600; font-size: var(--text); }
+.autos summary { display: flex; align-items: center; gap: var(--s1); font-size: var(--small); }
+.autos summary::before { content: ''; border: 5px solid transparent; border-inline-start-color: currentColor; border-inline-end: 0; }
+.autos[open] summary::before { transform: rotate(-90deg); }
+.autos summary b { margin-inline-start: auto; color: var(--ink); font-size: var(--text); }
+.autos p { margin: 0; }
+.autos a { color: var(--blue); }
+.autos h3 { font-size: var(--small); margin: 14px 0 0; }
+.autos .log { margin: 0; }
+.autos .log li { font-size: var(--small); overflow-wrap: anywhere; border-bottom: 1px solid var(--line); }
+.autos .log .hint { display: block; }
 .empty .im { display: block; width: min(300px, 100%); height: 150px; border-radius: var(--r-big); margin: 0 auto var(--s2); }
 
 /* ---------- הזמנות: רשימה, וכרטיס לצידה במסך רחב ---------- */
@@ -1251,6 +1261,28 @@ const picked = (v) => {
 };
 let span = 6,
   meas = 's';
+/* פירוט הפעולות שנעשו בלי הצוות: המערכת, SUMIT, נציגות ולקוחות. מקובץ לפי ימים, מהחדש לישן */
+const autoList = (L) => {
+  const days = [];
+  [...L]
+    .reverse()
+    .sort((a, b) => b[0] - a[0])
+    .forEach((l) => {
+      const d = new Date(l[0]).toLocaleDateString('sv-SE');
+      if (days.at(-1)?.d !== d) days.push({ d, L: [] });
+      days.at(-1).L.push(l);
+    });
+  return days
+    .map(
+      (x) =>
+        `<h3>${x.d === S.today ? 'היום' : x.d === plus(S.today, -1) ? 'אתמול' : week(x.d) + ', ' + short(x.d)}</h3><ul class="log">${x.L.map((l) => {
+          const o = l[2] && S.orders.find((o) => o.id === l[2]),
+            by = l[1] === 'אוטומטי' ? 'המערכת' : l[1];
+          return `<li><time>${new Date(l[0]).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })}</time> ${e(l[3])}<span class="hint">${o ? `<a href="${link(o.id)}" target="_self">${e(o.name)}</a>, ` : ''}${e(by)}</span></li>`;
+        }).join('')}</ul>`,
+    )
+    .join('');
+};
 const V = {
   today() {
     const soon = S.orders
@@ -1260,7 +1292,7 @@ const V = {
       D = S.log.filter((l) => !auto(l[1]) && l[2] && new Date(l[0]).toDateString() === new Date().toDateString()).length,
       out = S.orders.filter((o) => o.pay === 'paid' && o.onki === 'אצל הלקוחה').length,
       wait = S.orders.filter((o) => o.pay === 'waiting' && o.day >= S.today).length,
-      wk = S.log.filter((l) => auto(l[1]) && Date.now() - l[0] < 7 * 864e5).length;
+      wk = S.log.filter((l) => auto(l[1]) && Date.now() - l[0] < 7 * 864e5);
     const row = ([t, i]) => {
       const o = S.orders.find((o) => o.id === t.id),
         s = step(t, o);
@@ -1282,10 +1314,9 @@ const V = {
     }</div><h2>במספרים</h2><dl class="sum">${[
       ['אונקים אצל לקוחות', out],
       ['ממתינות לתשלום', wait],
-      ['פעולות שנעשו לבד השבוע', wk],
     ]
       .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`)
-      .join('')}</dl></div></div>`;
+      .join('')}</dl>${wk.length ? `<details class="autos"><summary><span>פעולות שנעשו לבד השבוע</span><b>${wk.length}</b></summary><p class="hint">פעולות של המערכת, SUMIT, הנציגות והלקוחות, מהחדשה לישנה.</p>${autoList(wk)}</details>` : ''}</div></div>`;
   },
   stats() {
     const M = [];
