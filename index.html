@@ -210,7 +210,7 @@ const n=new Date(),z=x=>String(x).padStart(2,'0');$('day').min=`${n.getFullYear(
 const paint=()=>{$('picks').querySelectorAll('button').forEach(b=>b.setAttribute('aria-checked',b.dataset.k===o.prog));
  $('spots').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===o.spot));
  const a=P[o.prog]?.add;$('addrow').hidden=!a;$('addt').textContent=a||'';$('add').checked=o.add;
- const d=$('day').value&&new Date($('day').value+'T12:00');$('heb').textContent=d&&!isNaN(d)?d.toLocaleDateString('he-IL',{weekday:'long'})+', '+d.toLocaleDateString('he-IL-u-ca-hebrew',{day:'numeric',month:'long',year:'numeric'}):'';
+ const d=$('day').value&&new Date($('day').value+'T12:00');$('heb').textContent=d&&!isNaN(d)?d.toLocaleDateString('he-IL',{weekday:'long'})+', '+hebNum(d.toLocaleDateString('he-IL-u-ca-hebrew',{day:'numeric',month:'long',year:'numeric'})):'';
  steps.forEach((s,i)=>s.hidden=i!==o.step);[...$('dots').children].forEach((l,i)=>{l.classList.toggle('on',i<=o.step);i===o.step?l.setAttribute('aria-current','step'):l.removeAttribute('aria-current')});
  $('wt').textContent=HEAD[o.step];$('back').hidden=!o.step;$('next').hidden=o.step===3;$('next').textContent=o.step===2?'ממשיכות לתשלום':'ממשיכות'};
 const go=i=>{o.step=i;msg('');paint();keep();$('wt').focus({preventScroll:true});$('wiz').scrollIntoView({block:'start'})};
@@ -266,6 +266,8 @@ if(old){const{f,...x}=old;Object.assign(o,x);FIELDS.forEach((i,j)=>$(i).value=f[
 paint();
 // הנקודות מנוהלות במערכת. אם אין תשובה, נשארת הרשימה שבדף
 if(SEND)post({type:'spots'}).then(a=>{if(a.status!=='ok'||!a.spots?.length)return;showSpots(a.spots);if(!a.spots.includes(o.spot))o.spot='';paint()}).catch(()=>{});
+// 20 בשבט 5787 -> כ׳ בשבט תשפ״ז
+const hebNum=s=>s.replace(/\d+/g,n=>{const x=n%1000,y=x%100,r='ת'.repeat(x/400)+['','ק','ר','ש'][Math.floor(x%400/100)]+({15:'טו',16:'טז'}[y]||('-יכלמנסעפצ'[Math.floor(y/10)]+'-אבגדהוזחט'[y%10]).replace(/-/g,''));return r.length>1?r.slice(0,-1)+'״'+r.slice(-1):r+'׳'});
 const seen=new IntersectionObserver(([e])=>document.querySelector('.bar').hidden=e.isIntersecting);seen.observe($('wiz'));
 if(self===top&&/[?&]paid=1/.test(location.search)&&o.id)finish('return');
 }

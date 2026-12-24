@@ -29,8 +29,21 @@ try {
 const e = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';'),
   il = (d) => (d ? d.split('-').reverse().join('/') : ''),
   when = (t) => new Date(t).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+/* הדפדפן מחזיר ספרות: 20 בשבט 5787 -> כ׳ בשבט תשפ״ז */
+const hebNum = (s) =>
+  s.replace(/\d+/g, (n) => {
+    const x = n % 1000,
+      y = x % 100,
+      tens = '-יכלמנסעפצ'[Math.floor(y / 10)],
+      ones = '-אבגדהוזחט'[y % 10],
+      r =
+        'ת'.repeat(x / 400) +
+        ['', 'ק', 'ר', 'ש'][Math.floor((x % 400) / 100)] +
+        ({ 15: 'טו', 16: 'טז' }[y] || (tens + ones).replace(/-/g, ''));
+    return r.length > 1 ? r.slice(0, -1) + '״' + r.slice(-1) : r + '׳';
+  });
 const week = (d) => new Date(d + 'T12:00').toLocaleDateString('he-IL', { weekday: 'long' }),
-  heb = (d) => new Date(d + 'T12:00').toLocaleDateString('he-IL-u-ca-hebrew', { day: 'numeric', month: 'long' });
+  heb = (d) => hebNum(new Date(d + 'T12:00').toLocaleDateString('he-IL-u-ca-hebrew', { day: 'numeric', month: 'long' }));
 const run = server;
 let undo = null;
 const say = (s, u) => {
