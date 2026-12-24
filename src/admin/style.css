@@ -174,7 +174,6 @@ dialog::backdrop { background: #0d1734aa; }
 .head { display: flex; justify-content: space-between; align-items: center; gap: var(--s2); margin-bottom: var(--s2); }
 .head h1, .head h2 { margin: 0; font-size: var(--big); line-height: 1.2; overflow-wrap: anywhere; }
 .head button { flex: none; }
-.pick .seg small { color: var(--soft); font-size: var(--small); margin-inline-start: 6px; }
 .pick .seg button { padding-inline: 14px; }
 #ls { padding: 0; overflow: hidden; container-type: inline-size; }
 #ls h2 { padding: var(--s2) var(--s2) 0; margin: 0 0 var(--s1); }
@@ -214,6 +213,54 @@ dialog::backdrop { background: #0d1734aa; }
   .one { position: sticky; top: 20px; max-height: calc(100vh - 40px); overflow-y: auto; }
 }
 
+/* ---------- פניות, נקודות ונציגות ---------- */
+.ld, .iss { display: grid; grid-template-columns: minmax(0, 1fr) 210px auto; gap: 6px var(--s2); align-items: center; padding: 13px var(--s2); border-bottom: 1px solid var(--line); }
+.iss { grid-template-columns: minmax(0, 1fr) auto; }
+.ld:last-child, .iss:last-child { border-bottom: 0; }
+.ld b, .iss b { font-weight: 600; margin-inline-end: 10px; }
+.ld p, .iss p { margin: 0; color: var(--soft); }
+.ld p { font-size: var(--small); }
+.ld .say { color: var(--ink); font-size: var(--text); }
+.ld .acts { margin: 0; justify-content: flex-end; min-width: 250px; }
+.ct { display: flex; flex-direction: column; align-items: flex-start; overflow-wrap: anywhere; font-size: var(--small); }
+.ct a { color: var(--blue); font-size: var(--text); font-weight: 500; text-decoration: none; padding: 4px 0; }
+.ct a:hover { text-decoration: underline; }
+.ct small { color: var(--soft); font-size: var(--small); }
+.lk { color: var(--blue); }
+.seg small { color: var(--soft); font-size: var(--small); margin-inline-start: 6px; }
+.qk { margin: -4px 0 0; }
+dialog details .g { padding-top: 6px; }
+
+/* ---------- לוח האונקים ---------- */
+.bh { margin: 28px 0 var(--s1); }
+.bh h2 { font-size: var(--mid); }
+.bh .acts { margin: 0; }
+.board { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-big); overflow-x: auto; }
+.board h3 { font-size: var(--small); color: var(--soft); font-weight: 500; padding: 8px var(--s2) 4px; background: var(--bg); border-block: 1px solid var(--line); min-width: 860px; }
+.bu { display: grid; grid-template-columns: 170px minmax(0, 1fr); min-width: 860px; border-bottom: 1px solid var(--line); }
+.bu:last-child, .bu:has(+ h3) { border-bottom: 0; }
+.bt { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); row-gap: 4px; align-content: center; position: relative; padding: 8px 0; }
+.bt > i { position: absolute; inset: 0; border-inline-start: 1px solid var(--line); }
+.bt .sh { background: #eceef4; }
+.bt .now { background: var(--blue-pale); }
+.bd .bt { padding: 0; }
+.bd .bt span { text-align: center; padding: 8px 0; font-size: 13px; line-height: 1.35; color: var(--soft); border-inline-start: 1px solid var(--line); }
+.bd b, .bd small { display: block; font-size: 13px; }
+.bd b { color: var(--ink); font-weight: 600; }
+.un, .un:hover { background: var(--surface); color: var(--ink); border: 0; border-radius: 0; display: block; text-align: start; padding: 8px var(--s2); position: sticky; inset-inline-start: 0; z-index: 1; }
+.un:hover b { text-decoration: underline; }
+.un:focus-visible { outline-offset: -3px; }
+.un b { color: var(--blue); font-weight: 600; margin-inline-end: 8px; }
+.un small { display: block; color: var(--soft); font-size: 13px; font-weight: 400; }
+.bk, .key span { background: #cbd8f7; color: #152c64; }
+.bk { position: relative; margin-inline: 2px; border-radius: 7px; padding: 0 8px; font-size: var(--small); font-weight: 500; line-height: 32px; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bk:hover { text-decoration: underline; }
+.bk.n, .key .n { background: #f6d99a; color: #4d3403; }
+.bk.r, .key .r { background: var(--red); color: #fff; }
+.key { color: var(--soft); font-size: var(--small); }
+.key span { display: inline-block; width: 22px; height: 12px; border-radius: 4px; margin-inline: 12px 6px; }
+.key span:first-child { margin-inline-start: 0; }
+
 /* ---------- נתונים ---------- */
 .panel { padding: 20px 22px; margin-bottom: var(--s2); }
 .panel h2 { margin: 0 0 2px; }
@@ -246,6 +293,8 @@ summary { cursor: pointer; min-height: 44px; padding: 10px 0; color: var(--blue)
   #nav .n { position: absolute; top: 2px; inset-inline-start: calc(50% + 10px); margin: 0; min-width: 18px; padding: 1px 4px; }
   #who { font-size: 13px; padding: 6px 2px; text-align: center; }
   .day { grid-template-columns: minmax(0, 1fr) 240px; gap: 0 20px; }
+  .ld { grid-template-columns: minmax(0, 1fr) auto; }
+  .ld .acts { grid-column: 1/-1; justify-content: flex-start; }
 }
 /* ---------- טלפון ---------- */
 @media (max-width: 720px) {
@@ -265,6 +314,9 @@ summary { cursor: pointer; min-height: 44px; padding: 10px 0; color: var(--blue)
   .cols .sm { display: none; }
   .task button { grid-column: 2; justify-self: start; }
   .kps { grid-template-columns: 1fr 1fr; }
+  .ld, .iss { grid-template-columns: minmax(0, 1fr); }
+  .iss button { justify-self: start; }
+  .bu { grid-template-columns: 116px minmax(0, 1fr); }
 }
 /* מקום לתג של Netlify בפינה התחתונה, רק כשהוא קיים */
 body:has(script[data-nf-variant]) #side { padding-bottom: 72px; }

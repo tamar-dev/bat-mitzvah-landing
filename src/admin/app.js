@@ -123,7 +123,7 @@ const show = (on) => {
   $('login').hidden = on;
   if (!on) $('dlg').close();
 };
-  tag = (t, c) => `<span class="tag ${c || ''}">${e(t)}</span>`;
+tag = (t, c) => `<span class="tag ${c || ''}">${e(t)}</span>`;
 /* ---------- מצב ההזמנה: תשלום, קבצים, אונקי. y הושלם, n ממתין, r דחוף, o עוד לא הגיע הזמן ---------- */
 const hasTask = (o, a) => S.tasks.some((t) => t.id === o.id && (!a || t.act === a));
 const state = (o) => {
@@ -184,6 +184,152 @@ const empty = (title, text, x) =>
 const gap = (d) => Math.round((new Date(d + 'T12:00') - new Date(S.today + 'T12:00')) / 864e5),
   auto = (w) => /^(אוטומטי|SUMIT|נציגה:|הלקוחה|תשלום מדומה)/.test(w),
   pic = (k, c) => `<span class="im ${c} ${k.replace('2', '')}" aria-hidden="true"></span>`;
+const plus = (day, n) => {
+  const d = new Date(day + 'T12:00');
+  d.setDate(d.getDate() + n);
+  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+};
+/* מספר ימים מההגדרות. null כשהערך לא התקבל מהשרת */
+const num = (k) => {
+  const v = (S.settings || []).find((s) => s[0] === k)?.[1];
+  return /^\d+$/.test(v) ? +v : null;
+};
+/* ---------- פניות. מי שהגיעה מהדף ולא אישרה פנייה: בלי כפתור מייל ---------- */
+const gone = (l) => !!l.order || l.stage === 'הזמינה' || l.stage === 'לא רלוונטי',
+  due = (l) => !gone(l) && !!l.next && l.next <= S.today,
+  talked = (l) => l.stage === 'דיברנו' || l.stage === 'מתלבטת',
+  mayMail = (l) => !!l.email && (!String(l.source).includes('מהדף') || !!l.consent);
+const STAGES = {
+  due: ['לחזור אליהן', due, 'אין למי לחזור היום', 'פנייה תופיע כאן ביום שנקבע לחזור אליה.'],
+  new: [
+    'חדשות',
+    (l) => !gone(l) && !due(l) && !talked(l),
+    'אין פניות חדשות',
+    'בקשות מהדף נכנסות לכאן לבד. שיחת טלפון מוסיפים בכפתור למעלה.',
+  ],
+  talk: ['בשיחה', (l) => !gone(l) && !due(l) && talked(l), 'אין פניות בשיחה', 'פנייה עוברת לכאן אחרי עדכון שיחה.'],
+  won: [
+    'הזמינו',
+    (l) => !!l.order || l.stage === 'הזמינה',
+    'עוד אין פניות שהזמינו',
+    'פנייה מתחברת להזמנה לבד, לפי מייל או טלפון.',
+  ],
+  lost: ['לא רלוונטי', (l) => !l.order && l.stage === 'לא רלוונטי', 'אין פניות שנסגרו', ''],
+  all: ['הכול', () => true, 'עוד אין פניות', 'בקשות מהדף נכנסות לכאן לבד.'],
+};
+let lf = '',
+  lq = '',
+  llimit = 40;
+const leadRow = (l) => {
+  const o = l.order && S.orders.find((o) => o.id === l.order),
+    who = l.name || l.phone || l.email,
+    B = (a, t, c, k) => `<button class="${c}" data-a="${a}" data-${k || 'id'}="${e(l.id)}">${t}</button>`;
+  return `<div class="ld"><div><b>${/^[\d+@\w.-]+$/.test(who) ? `<bdi dir="ltr">${e(who)}</bdi>` : e(who)}</b> ${due(l) ? tag(l.next === S.today ? 'לחזור היום' : 'היה צריך לחזור ב-' + short(l.next), 'h') : gone(l) ? tag(l.order ? 'הזמינה' : l.stage, l.stage === 'לא רלוונטי' && !l.order ? 'o' : '') : tag(l.stage + (l.next ? ', לחזור ב-' + short(l.next) : ''), 'w')}<p>${e(
+    [
+      l.program,
+      l.day && 'אירוע ב-' + il(l.day),
+      l.source,
+      l.at && 'נכנסה ב-' + new Date(l.at).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric', year: '2-digit' }),
+    ]
+      .filter(Boolean)
+      .join(' · '),
+  )}</p>${l.notes ? `<p class="say">${e(l.notes)}</p>` : ''}</div><div class="ct">${l.phone ? `<a href="tel:${e(l.phone)}" target="_self"><bdi dir="ltr">${e(l.phone)}</bdi></a>` : ''}${l.email && l.email !== who ? `<bdi dir="ltr">${e(l.email)}</bdi>` : ''}${l.email && !mayMail(l) && !gone(l) ? '<small>לא אישרה פנייה במייל</small>' : ''}</div><div class="acts">${
+    o
+      ? `<a class="btn q lo" href="${link(o.id)}" target="_self">להזמנה</a>`
+      : (mayMail(l) && !gone(l) ? B('leadmail', 'מייל', 'q') : '') +
+        B('new', 'להזמנה חדשה', 'q', 'lead') +
+        B('lead', 'עדכון', due(l) ? '' : 'q')
+  }</div></div>`;
+};
+const leadRows = () => {
+  const w = lq.trim().toLowerCase(),
+    n = digits(lq),
+    hit = (l) =>
+      !w ||
+      [l.name, l.email, l.program, l.source, l.notes].join(' ').toLowerCase().includes(w) ||
+      (n.length > 2 && digits(l.phone || '').includes(n)),
+    /* מי שמחכה הכי הרבה זמן ראשונה. בשאר: מהחדשה לישנה */
+    L = S.leads.filter(hit).sort((a, b) => (lf === 'due' ? (a.next < b.next ? -1 : 1) : b.at - a.at)),
+    A = L.filter(STAGES[lf][1]),
+    B = w ? L.filter((l) => !STAGES[lf][1](l)) : [];
+  $('ll').innerHTML =
+    (A.length
+      ? `<div class="sheet">${A.slice(0, llimit).map(leadRow).join('')}</div>`
+      : B.length
+        ? ''
+        : w
+          ? empty('לא נמצאו פניות', 'כדאי לבדוק את האיות, או לחפש לפי טלפון.')
+          : empty(STAGES[lf][2], STAGES[lf][3])) +
+    (A.length > llimit
+      ? `<div class="acts"><button class="q" data-a="moreleads">להציג עוד ${Math.min(40, A.length - llimit)} מתוך ${A.length - llimit}</button></div>`
+      : '') +
+    (B.length ? `<h2>נמצאו גם ברשימות אחרות</h2><div class="sheet">${B.slice(0, 40).map(leadRow).join('')}</div>` : '');
+};
+/* ---------- לוח האונקים: 14 ימים. אונקי תפוס מכמה ימים לפני האירוע ועד אחריו, לפי ההגדרות ---------- */
+let page = 0;
+const holds = (u) =>
+  S.orders
+    .filter((o) => o.unit === u.id && o.pay === 'paid' && o.onki !== 'הוחזר')
+    .map((o) => {
+      const end = plus(o.day, num('after') ?? 0),
+        late = hasTask(o, 'back');
+      return { o, late, from: plus(o.day, -(num('before') ?? 0)), to: o.day < S.today && end < S.today ? S.today : end };
+    })
+    .sort((a, b) => (a.from < b.from ? -1 : 1));
+const track = (u) => {
+  const at = (d) => gap(d) - page * 14,
+    ends = [],
+    B = holds(u)
+      .map((h) => ({ ...h, a: Math.max(0, at(h.from)), b: Math.min(13, at(h.to)) }))
+      .filter((h) => h.b >= h.a && h.a < 14)
+      .map((h) => {
+        let n = ends.findIndex((x) => x < h.a);
+        if (n < 0) n = ends.length;
+        ends[n] = h.b;
+        const w = h.late ? 'באיחור' : h.o.onki ? 'אצל הלקוחה' : 'שמור';
+        return `<a class="bk ${h.late ? 'r' : h.o.onki ? 'n' : ''}" style="grid-area:${n + 1}/${h.a + 1}/auto/${h.b + 2}" href="${link(h.o.id)}" target="_self" title="${e(h.o.name)}, אירוע ב-${il(h.o.day)}, ${w}" aria-label="${e(h.o.name)}, אירוע ב-${il(h.o.day)}, ${w}">${e(h.o.name)}</a>`;
+      });
+  return `<div class="bt" style="grid-template-rows:repeat(${Math.max(1, ends.length)},32px)">${days()
+    .map((d, i) => `<i class="${dayClass(d)}" style="grid-column:${i + 1}/${i + 2}"></i>`)
+    .join('')}${B.join('')}</div>`;
+};
+const days = () => Array.from({ length: 14 }, (_, i) => plus(S.today, page * 14 + i)),
+  dayClass = (d) => (d === S.today ? 'now' : new Date(d + 'T12:00').getDay() === 6 ? 'sh' : '');
+const usbIssues = () => {
+  const L = [];
+  S.units.forEach((u) => {
+    const H = holds(u),
+      coming = H.filter((h) => h.o.day >= S.today);
+    H.filter((h) => h.late).forEach((h) => {
+      const n = coming.find((x) => x.o !== h.o);
+      L.push([
+        true,
+        `אונקי ${e(u.id)} לא חזר ל${e(u.point)}`,
+        `אצל <a href="${link(h.o.id)}" target="_self" class="lk">${e(h.o.name)}</a>, האירוע היה ב-${il(h.o.day)}.${n ? ` ההזמנה הבאה שמחכה לו: ${e(n.o.name)}, ${il(n.o.day)}.` : ''}`,
+        `<button data-a="onki" data-id="${e(h.o.id)}" data-v="הוחזר">האונקי חזר</button>`,
+      ]);
+    });
+    if (u.state !== 'תקין')
+      L.push([
+        coming.length > 0,
+        `תקלה באונקי ${e(u.id)}, ${e(u.point)}`,
+        (u.notes ? e(u.notes) + '. ' : '') +
+          (coming.length ? `משובץ ל${e(coming[0].o.name)}, ${il(coming[0].o.day)}.` : 'אין הזמנות שמחכות לו.'),
+        `<button class="q" data-a="fixed" data-id="${e(u.id)}">האונקי תוקן</button>`,
+      ]);
+  });
+  S.orders
+    .filter((o) => o.pay === 'paid' && !o.unit && !o.onki && o.day >= S.today && S.units.some((u) => u.point === o.spot))
+    .forEach((o) =>
+      L.push([
+        true,
+        `אין אונקי פנוי ב${e(o.spot)}`,
+        `ל<a href="${link(o.id)}" target="_self" class="lk">${e(o.name)}</a>, אירוע ב-${il(o.day)}.`,
+        `<button data-a="edit" data-id="${e(o.id)}">להחליף נקודה או תאריך</button>`,
+      ]),
+    );
+  return L.sort((a, b) => b[0] - a[0]);
+};
 let span = 6,
   meas = 's';
 const V = {
@@ -368,40 +514,67 @@ ${o.pay === 'cancelled' ? '' : T('תשלום', ['ממתין', 'לאימות', '�
 <details><summary>עוד פעולות</summary><div class="acts"><a class="btn q" href="${e(wa(o.phone, 'שלום ' + o.name + ', זו ההזמנה לבת המצווה ב-' + il(o.day) + '. '))}">וואטסאפ</a>${o.pay !== 'cancelled' ? `<button class="x" data-a="cancel" data-id="${o.id}">ביטול ההזמנה</button>` : ''}</div></details>`;
   },
   leads() {
-    const L = [...S.leads].reverse();
-    return (
-      `<h1>פניות</h1><p>בקשות טריילר ותקציר מהדף נכנסות לכאן לבד, ומתחברות להזמנה לפי מייל או טלפון. שיחת טלפון מוסיפים כאן.</p><div class="acts"><button data-a="lead">פנייה חדשה</button></div>` +
-      (L.map(
-        (l) =>
-          `<div class="row"><div><b>${e(l.name || l.email || l.phone)}</b> ${tag(l.stage, l.stage === 'הזמינה' ? '' : l.stage === 'לא רלוונטי' ? 'o' : 'w')}${l.next && l.stage !== 'הזמינה' ? tag('לחזור ב-' + il(l.next), l.next <= S.today ? 'h' : 'w') : ''}<p>${e([l.source, l.program, l.phone, l.name && l.email, l.day && 'אירוע ב-' + il(l.day), l.notes].filter(Boolean).join(' · '))}${l.source.includes('מהדף') && !l.consent ? ' · לא אישרה פנייה' : ''}</p></div><div class="acts" style="margin:0"><button class="q" data-a="lead" data-id="${l.id}">עריכה</button>${l.order ? `<button class="q" data-a="card" data-id="${l.order}">להזמנה</button>` : `<button class="q" data-a="new" data-lead="${l.id}">להזמנה חדשה</button>`}</div></div>`,
-      ).join('') || empty('עוד אין פניות', 'בקשות מהדף ייכנסו לכאן לבד. שיחת טלפון מוסיפים בכפתור למעלה.'))
-    );
+    if (!lf) lf = S.leads.some(due) ? 'due' : 'new';
+    const chips = Object.entries(STAGES)
+      .map(
+        ([k, [n, test]]) =>
+          `<button data-a="lflt" data-v="${k}" aria-pressed="${k === lf}">${n} <small>${S.leads.filter(test).length}</small></button>`,
+      )
+      .join('');
+    return `<div class="head"><h1>פניות</h1><button data-a="lead">פנייה חדשה</button></div><div class="bar"><input id="lfind" type="search" aria-label="חיפוש בפניות" placeholder="שם, טלפון, מייל או הערה" value="${e(lq)}"></div><div class="seg" role="group" aria-label="סינון">${chips}</div><div id="ll"></div>`;
   },
   onki() {
-    return (
-      `<h1>אונקים ונקודות</h1><p>כשמוגדרים אונקים בנקודה, המערכת משבצת אותם לבד, והדף לא מקבל הזמנה כשאין אונקי פנוי. נקודה בלי אונקים מוגדרים פתוחה תמיד.</p><div class="acts"><button data-a="unit">הוספת אונקים</button><button class="q" data-a="point">נקודה חדשה</button></div>` +
-      S.points
-        .map((p) => {
-          const U = S.units.filter((u) => u.point === p.name);
-          return (
-            `<h2>${e(p.name)} ${p.active === 'לא' ? tag('לא פעילה', 'o') : ''}</h2><p>${p.rep ? 'נציגה: ' + e(p.rep) + (p.phone ? ', <bdi dir="ltr">' + e(p.phone) + '</bdi>' : '') : 'עוד לא הוגדרה נציגה.'}${p.rep && !p.email ? ' חסר מייל, ולכן היא לא תקבל עדכונים אוטומטיים.' : ''}</p><div class="acts"><button class="q" data-a="point" data-id="${p.id}">עריכת הנקודה</button><button class="q" data-a="copy" data-v="${e(p.link)}">העתקת הקישור לנציגה</button>${p.phone ? `<a class="btn q" href="${e(wa(p.phone, 'שלום ' + p.rep + ', זה הקישור האישי שלך לסימון מסירה והחזרה: ' + p.link))}">שליחה בוואטסאפ</a>` : ''}</div>` +
-            (U.length
-              ? U.map((u) => {
-                  const B = S.orders
-                    .filter((o) => o.unit === u.id && o.pay === 'paid' && o.onki !== 'הוחזר')
-                    .sort((a, b) => (a.day < b.day ? -1 : 1));
-                  return `<div class="row"><div><b>${e(u.id)}</b> ${u.state === 'תקין' ? '' : tag(u.state, 'h')}<p>${u.programs
-                    .split(',')
-                    .map((k) => e(S.programs[k]?.name || k))
-                    .join(
-                      ', ',
-                    )}${u.notes ? '. ' + e(u.notes) : ''}</p><p>${B.length ? B.map((o) => il(o.day) + ' ' + e(o.name) + (o.onki ? ' (אצלה)' : '')).join(', ') : 'אין הזמנות קרובות'}</p></div><button class="q" data-a="unit" data-id="${e(u.id)}">עריכה</button></div>`;
-                }).join('')
-              : '<p class="hint">לא הוגדרו אונקים.</p>')
-          );
-        })
-        .join('')
-    );
+    const D = days(),
+      I = usbIssues(),
+      P = [...S.points.map((p) => p.name), ...S.units.map((u) => u.point)].filter(
+        (p, i, a) => a.indexOf(p) === i && S.units.some((u) => u.point === p),
+      ),
+      all = progs().filter(([k]) => !k.endsWith('2')),
+      has = (u) => {
+        const K = u.programs.split(',').filter(Boolean);
+        return all.length > 1 && all.every(([k]) => K.includes(k))
+          ? 'כל התכניות'
+          : K.map((k) => S.programs[k]?.name || k).join(', ');
+      };
+    return `<div class="head"><h1>אונקים</h1><button data-a="unit">הוספת אונקים</button></div>${
+      I.length
+        ? `<h2 class="${I[0][0] ? 'hot' : ''}">לטיפול</h2><div class="sheet">${I.map(([, t, s, b]) => `<div class="iss"><div><b>${t}</b><p>${s}</p></div>${b}</div>`).join('')}</div>`
+        : ''
+    }${
+      S.units.length
+        ? `<div class="head bh"><h2>${short(D[0])} עד ${short(D[13])}</h2><div class="acts"><button class="q" data-a="page" data-v="-1" ${page ? '' : 'disabled'}>לשבועיים הקודמים</button><button class="q" data-a="page" data-v="1" ${page > 11 ? 'disabled' : ''}>לשבועיים הבאים</button></div></div><div class="board" role="group" aria-label="לוח אונקים"><div class="bu bd"><span></span><div class="bt">${D.map((d) => `<span class="${dayClass(d)}">${'אבגדהוש'[new Date(d + 'T12:00').getDay()]}׳<b>${short(d)}</b><small>${heb(d).split(' ')[0]}</small></span>`).join('')}</div></div>${P.map(
+            (p) =>
+              `<h3>${e(p)}</h3>` +
+              S.units
+                .filter((u) => u.point === p)
+                .map(
+                  (u) =>
+                    `<div class="bu"><button class="un" data-a="unit" data-id="${e(u.id)}" aria-label="עריכת אונקי ${e(u.id)}"><b>${e(u.id)}</b>${u.state === 'תקין' ? '' : tag(u.state, 'h')}<small>${e(has(u))}</small></button>${track(u)}</div>`,
+                )
+                .join(''),
+          ).join(
+            '',
+          )}</div><p class="key"><span class="s"></span>שמור להזמנה <span class="n"></span>אצל הלקוחה <span class="r"></span>באיחור. ${
+            num('before') === null || num('after') === null
+              ? 'מוצג יום האירוע בלבד.'
+              : `אונקי שמור ${num('before')} ימים לפני האירוע ו-${num('after')} אחריו.`
+          }</p>`
+        : empty(
+            'עוד לא הוגדרו אונקים',
+            'אחרי שמוסיפים אונקים לנקודה, המערכת משבצת אותם לבד, והדף לא מקבל הזמנה כשאין אונקי פנוי.',
+          )
+    }<div class="head bh"><h2>נקודות ונציגות</h2><button class="q" data-a="point">נקודה חדשה</button></div><div class="sheet">${S.points
+      .map((p) => {
+        const n = S.units.filter((u) => u.point === p.name).length;
+        return `<div class="ld"><div><b>${e(p.name)}</b> ${p.active === 'לא' ? tag('לא מקבלת הזמנות', 'o') : ''}<p>${n === 1 ? 'אונקי אחד' : n ? n + ' אונקים' : 'בלי אונקים מוגדרים, ולכן פתוחה לכל תאריך'}</p></div><div class="ct">${p.rep ? `<span>${e(p.rep)}</span>${p.phone ? `<a href="tel:${e(p.phone)}" target="_self"><bdi dir="ltr">${e(p.phone)}</bdi></a>` : ''}${p.email ? '' : tag('חסר מייל לעדכונים', 'w')}` : tag('חסרה נציגה', 'w')}</div><div class="acts">${
+          p.rep && p.link
+            ? p.email
+              ? `<button class="q" data-a="repmail" data-id="${e(p.id)}">שליחת קישור</button>`
+              : `<button class="q" data-a="copy" data-v="${e(p.link)}">העתקת קישור</button>`
+            : ''
+        }<button class="q" data-a="point" data-id="${e(p.id)}">עריכה</button></div></div>`;
+      })
+      .join('')}</div>`;
   },
   settings() {
     return `<h1>הגדרות</h1><p class="note">${S.test ? '<b>מצב ניסיון:</b> התשלום מדומה, והמיילים מסומנים [ניסיון].' : S.sumit ? 'SUMIT מחובר: תשלומי אשראי מאומתים לבד.' : 'SUMIT עוד לא מחובר: מאשרים תשלומים ידנית.'}</p><form id="sf" class="g">${S.settings.map(([k, v, h]) => `<label class="w">${e(h)}${/^(כן|לא)$/.test(v) ? `<select id="s-${k}" name="${k}"><option${v === 'כן' ? ' selected' : ''}>כן</option><option${v === 'לא' ? ' selected' : ''}>לא</option></select>` : `<input id="s-${k}" name="${k}" value="${e(v)}">`}</label>`).join('')}<div class="w"><button>שמירה</button></div></form>`;
@@ -532,8 +705,9 @@ const draw = () => {
     `<button type="button" id="mo" data-a="more" aria-expanded="false" aria-controls="sub" class="${tab === 'stats' || tab === 'settings' ? 'in' : ''}">${icon('more')}<span>עוד</span></button><div id="sub">${item('stats')}${S.owner ? item('settings') : ''}<div class="foot"><span id="who">${e(whoText())}</span><button type="button" data-a="fresh">${icon('fresh')}<span>רענון</span></button><button type="button" id="out" data-a="out">${icon('out')}<span>יציאה</span></button></div></div>`;
   $('m').innerHTML = V[tab]();
   if ($('ls')) rows();
+  if ($('ll')) leadRows();
   const h = $('m').querySelector('h1');
-  document.body.classList.toggle('wide-page', tab === 'orders');
+  document.body.classList.toggle('wide-page', tab === 'orders' || tab === 'onki');
   h.tabIndex = -1;
   document.title = (card ? h.textContent : TABS[tab]) + ' | ניהול הזמנות';
   /* הציור מחדש מוחק את הסימון של המקלדת, ולכן מחזירים אותו לאותו כפתור או לכותרת */
@@ -649,6 +823,7 @@ const check = (t, a) => {
     });
   E.forEach((x) => bad(...x));
   if (E.length) {
+    E.forEach(([i]) => i.closest('details')?.setAttribute('open', ''));
     E.map((x) => x[0])
       .sort((a, b) => (a.compareDocumentPosition(b) & 4 ? -1 : 1))[0]
       .focus();
@@ -701,6 +876,9 @@ const bye = () => {
   history.replaceState(null, '', location.pathname);
   document.title = 'ניהול הזמנות';
   f = 'open';
+  lf = lq = '';
+  llimit = 40;
+  page = 0;
   form = null;
   say('');
   show(false);
@@ -727,35 +905,77 @@ const step = (t, o) => {
   return { label: 'לפתוח את ההזמנה', a: 'card' };
 };
 /* ---------- מייל מהכרטיס: בוחרים נוסח, עורכים, ופותחים ב-Gmail. המערכת לא שולחת אותו בעצמה ---------- */
-const fill = (s, o) => {
+const put = (s, D) => s.replace(/\{([^}]+)\}/g, (_, k) => D[k] || '[' + k + ']');
+const orderVars = (o) => {
   const p = S.points.find((p) => p.name === o.spot) || {},
-    num = (k) => {
-      const v = (S.settings || []).find((s) => s[0] === k)?.[1];
-      return /^\d+$/.test(v) ? +v : null;
-    },
-    move = (n) => {
-      const d = new Date(o.day + 'T12:00');
-      d.setDate(d.getDate() + n);
-      return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
-    },
     ph = num('photoDays'),
     af = num('after');
-  const D = {
+  return {
     שם: o.name,
     תכנית: S.programs[o.key]?.name || o.program,
     תאריך: il(o.day),
     סכום: o.sum,
     'קישור להעלאה': o.personal && o.pay === 'paid' ? o.link : '',
-    'מועד לתמונות': ph === null ? '' : move(-ph) > S.today ? 'עד ' + il(move(-ph)) : 'בהקדם',
+    'מועד לתמונות': ph === null ? '' : plus(o.day, -ph) > S.today ? 'עד ' + il(plus(o.day, -ph)) : 'בהקדם',
     נקודה: o.spot,
     'כתובת ושעות': p.info,
     נציגה: p.rep,
     'טלפון נציגה': p.phone,
-    'מועד החזרה': af === null ? '' : il(move(af)),
+    'מועד החזרה': af === null ? '' : il(plus(o.day, af)),
   };
-  return s.replace(/\{([^}]+)\}/g, (_, k) => D[k] || '[' + k + ']');
 };
 const mailKey = (id, k) => (isDemo ? 'demo:' : '') + 'mail:' + id + ':' + k;
+const compose = ({ to, name, id, T, first, D, hint }) => {
+  ask(
+    'מייל אל ' + e(name),
+    `<p class="w">אל: <bdi dir="ltr">${e(to)}</bdi></p>` +
+      Sel(
+        'tpl',
+        'נוסח',
+        Object.entries(T).map(([k, m]) => [k, m.name]),
+        first,
+      ).replace('<label>', '<label class="w">') +
+      F('subject', 'נושא', put(T[first].subject, D)).replace('<label>', '<label class="w">') +
+      `<label class="w">תוכן<textarea id="f-body" name="body" rows="9">${e(put(T[first].body, D) + SIGN)}</textarea></label><p class="w hint">המייל ייפתח ב-Gmail, ושם לוחצים על שליחה. ${hint}</p>`,
+    '',
+    {},
+    'פתיחה ב-Gmail',
+  );
+  $('df').lastElementChild.insertAdjacentHTML(
+    'beforeend',
+    '<button type="button" class="q" data-a="copymail">העתקת הנוסח</button>',
+  );
+  form.key = mailKey(id, first);
+  restore();
+  /* לכל נוסח טיוטה משלו, כך שמעבר בין נוסחים לא מוחק מה שנכתב */
+  $('f-tpl').onchange = () => {
+    const k = $('f-tpl').value;
+    form.key = mailKey(id, k);
+    form.was = null;
+    $('dn').hidden = true;
+    $('f-subject').value = put(T[k].subject, D);
+    $('f-body').value = put(T[k].body, D) + SIGN;
+    restore();
+  };
+  form.run = () => {
+    for (const i of [$('f-subject'), $('f-body')])
+      bad(i, (i.value.match(/\[[^\]\n]+\]/g) || []).length ? 'נשאר למלא: ' + i.value.match(/\[[^\]\n]+\]/g).join(', ') : '');
+    const i = $('df').querySelector('[aria-invalid=true]');
+    if (i) return i.focus();
+    const a = document.createElement('a');
+    a.href =
+      'https:/' +
+      '/mail.google.com/mail/?' +
+      new URLSearchParams({ view: 'cm', fs: '1', to, su: $('f-subject').value, body: $('f-body').value });
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.click();
+    drop(form.key);
+    $('dlg').close();
+    say('המייל מוכן ב-Gmail. הוא יישלח רק אחרי לחיצה על שליחה שם.');
+  };
+};
+const SITE = 'https:/' + '/hall-aleinu.netlify.app/';
 const A = {
   span: (d) => {
     span = +d.v;
@@ -799,6 +1019,34 @@ const A = {
     limit = 40;
     draw();
   },
+  lflt: (d) => {
+    lf = d.v;
+    llimit = 40;
+    draw();
+  },
+  moreleads: () => {
+    const n = llimit;
+    llimit += 40;
+    leadRows();
+    $('ll').querySelectorAll('.ld')[n]?.querySelector('a,button')?.focus({ preventScroll: true });
+  },
+  page: (d) => {
+    page = Math.max(0, page + +d.v);
+    draw();
+  },
+  fixed: (d) => {
+    const u = { ...S.units.find((u) => u.id === d.id) };
+    return act('fixed', { id: u.id }, 'אונקי ' + u.id + ' חזר לשימוש', () =>
+      act('unit', { id: u.id, point: u.point, programs: u.programs, state: u.state, notes: u.notes }, 'הסימון בוטל'),
+    );
+  },
+  /* מועד לחזור: בשבת עוברים ליום ראשון */
+  when: (d) => {
+    let x = d.v ? plus(S.today, +d.v) : '';
+    if (x && new Date(x + 'T12:00').getDay() === 6) x = plus(x, 1);
+    $('f-next').value = x;
+    $('f-next').dispatchEvent(new Event('input', { bubbles: true }));
+  },
   morerows: () => {
     const n = limit;
     limit += 40;
@@ -815,12 +1063,7 @@ const A = {
     const t = S.tasks[d.i];
     if (t.act === 'approve') return A.approve(t);
     if (t.act === 'back') return A.onki({ id: t.id, v: 'הוחזר' });
-    if (t.act === 'unit') {
-      const u = { ...S.units.find((u) => u.id === t.id) };
-      return act('fixed', { id: t.id }, 'אונקי ' + t.id + ' חזר לשימוש', () =>
-        act('unit', { id: u.id, point: u.point, programs: u.programs, state: u.state, notes: u.notes }, 'הסימון בוטל'),
-      );
-    }
+    if (t.act === 'unit') return A.fixed(t);
     if (t.act === 'lead') return A.lead(t);
     const s = step(
       t,
@@ -836,51 +1079,35 @@ const A = {
       d.v ||
       { mail: next(o).v }[next(o).a] ||
       (o.pay === 'paid' && o.content === 'נשלח' && !o.onki && o.day >= S.today ? 'pickup' : 'free');
-    ask(
-      'מייל אל ' + e(o.name),
-      `<p class="w">אל: <bdi dir="ltr">${e(o.email)}</bdi></p>` +
-        Sel(
-          'tpl',
-          'נוסח',
-          Object.entries(MAILS).map(([k, m]) => [k, m.name]),
-          first,
-        ).replace('<label>', '<label class="w">') +
-        F('subject', 'נושא', fill(MAILS[first].subject, o)).replace('<label>', '<label class="w">') +
-        `<label class="w">תוכן<textarea id="f-body" name="body" rows="9">${e(fill(MAILS[first].body, o) + SIGN)}</textarea></label><p class="w hint">המייל ייפתח ב-Gmail, ושם לוחצים על שליחה. הוא לא נרשם ביומן של ההזמנה.</p>`,
-      '',
-      {},
-      'פתיחה ב-Gmail',
-    );
-    $('df').lastElementChild.insertAdjacentHTML('beforeend', '<button type="button" class="q" data-a="copymail">העתקת הנוסח</button>');
-    form.key = mailKey(o.id, first);
-    restore();
-    /* לכל נוסח טיוטה משלו, כך שמעבר בין נוסחים לא מוחק מה שנכתב */
-    $('f-tpl').onchange = () => {
-      const k = $('f-tpl').value;
-      form.key = mailKey(o.id, k);
-      form.was = null;
-      $('dn').hidden = true;
-      $('f-subject').value = fill(MAILS[k].subject, o);
-      $('f-body').value = fill(MAILS[k].body, o) + SIGN;
-      restore();
-    };
-    form.run = () => {
-      for (const i of [$('f-subject'), $('f-body')])
-        bad(i, (i.value.match(/\[[^\]\n]+\]/g) || []).length ? 'נשאר למלא: ' + i.value.match(/\[[^\]\n]+\]/g).join(', ') : '');
-      const i = $('df').querySelector('[aria-invalid=true]');
-      if (i) return i.focus();
-      const a = document.createElement('a');
-      a.href =
-        'https:/' +
-        '/mail.google.com/mail/?' +
-        new URLSearchParams({ view: 'cm', fs: '1', to: o.email, su: $('f-subject').value, body: $('f-body').value });
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
-      a.click();
-      drop(form.key);
-      $('dlg').close();
-      say('המייל מוכן ב-Gmail. הוא יישלח רק אחרי לחיצה על שליחה שם.');
-    };
+    compose({ to: o.email, name: o.name, id: o.id, T: MAILS, first, D: orderVars(o), hint: 'הוא לא נרשם ביומן של ההזמנה.' });
+  },
+  leadmail: (d) => {
+    const l = S.leads.find((l) => l.id === d.id);
+    /* בלי שם, הפתיחה היא "שלום," */
+    const T = l.name
+      ? LEAD_MAILS
+      : Object.fromEntries(Object.entries(LEAD_MAILS).map(([k, m]) => [k, { ...m, body: m.body.replace(' {שם},', ',') }]));
+    compose({
+      to: l.email,
+      name: l.name || l.email,
+      id: l.id,
+      T,
+      first: 'follow',
+      D: { שם: l.name, תכנית: l.program || 'התכניות שלנו', 'קישור לדף': SITE },
+      hint: 'אחרי השליחה כדאי לעדכן את הפנייה ולקבוע מתי לחזור.',
+    });
+  },
+  repmail: (d) => {
+    const p = S.points.find((p) => p.id === d.id);
+    compose({
+      to: p.email,
+      name: p.rep,
+      id: p.id,
+      T: REP_MAILS,
+      first: 'link',
+      D: { נציגה: p.rep, נקודה: p.name, קישור: p.link },
+      hint: '',
+    });
   },
   copymail: () =>
     navigator.clipboard.writeText($('f-subject').value + '\n\n' + $('f-body').value).then(
@@ -988,27 +1215,38 @@ const A = {
     $('f-key').onchange = (x) => ($('f-sum').value = S.programs[x.target.value]?.price ?? '');
   },
   lead: (d) => {
-    const l = S.leads.find((l) => l.id === d.id) || { source: 'טלפון', stage: 'חדשה' };
-    ask(
-      l.id ? 'עריכת פנייה' : 'פנייה חדשה',
-      F('name', 'שם', l.name) +
+    const l = S.leads.find((l) => l.id === d.id) || { source: 'טלפון', stage: 'חדשה' },
+      who =
+        F('name', 'שם', l.name) +
         F('phone', 'טלפון', l.phone, 'tel') +
         F('email', 'מייל', l.email, 'email') +
         F('source', 'מקור', l.source) +
         F('program', 'מתעניינת ב', l.program) +
-        F('day', 'תאריך האירוע', l.day, 'date') +
+        F('day', 'תאריך האירוע', l.day, 'date'),
+      talk =
         Sel(
           'stage',
-          'שלב',
+          'מצב',
           ['חדשה', 'דיברנו', 'מתלבטת', 'הזמינה', 'לא רלוונטי'].map((s) => [s, s]),
           l.stage,
         ) +
-        F('next', 'לחזור ב', l.next, 'date') +
-        Area('notes', 'הערות', l.notes),
+        F('next', 'לחזור אליה ב', l.next, 'date') +
+        `<div class="w acts qk" role="group" aria-label="קביעת מועד מהירה">${[
+          [1, 'מחר'],
+          [3, 'בעוד 3 ימים'],
+          [7, 'בעוד שבוע'],
+          ['', 'בלי תאריך'],
+        ]
+          .map(([v, n]) => `<button type="button" class="q" data-a="when" data-v="${v}">${n}</button>`)
+          .join('')}</div>` +
+        Area('notes', 'מה סוכם', l.notes);
+    ask(
+      l.id ? 'עדכון פנייה: ' + e(l.name || l.phone || l.email) : 'פנייה חדשה',
+      l.id ? talk + `<details class="w"><summary>פרטי הפנייה</summary><div class="g">${who}</div></details>` : who + talk,
       'lead',
       l.id ? { id: l.id } : {},
       '',
-      'נשמר',
+      l.id ? 'הפנייה עודכנה' : 'הפנייה נוספה',
     );
   },
   point: (d) => {
@@ -1107,6 +1345,11 @@ const tip = (x) => {
 ['pointermove', 'focusin'].forEach((k) => document.addEventListener(k, tip));
 addEventListener('scroll', () => ($('tip').hidden = true));
 document.addEventListener('input', (x) => {
+  if (x.target.id === 'lfind') {
+    lq = x.target.value;
+    llimit = 40;
+    leadRows();
+  }
   if (x.target.id === 'find') {
     q = x.target.value;
     limit = 40;
@@ -1160,7 +1403,18 @@ document.addEventListener('submit', async (x) => {
       d.programs = P.filter((i) => i.checked)
         .map((i) => i.dataset.p)
         .join(',');
-    if (await act(form.a, { ...d, ...form.extra }, form.done)) drop(fk);
+    const { a, extra } = form,
+      ids = new Set(S.leads.map((l) => l.id));
+    if (await act(a, { ...d, ...extra }, form.done)) {
+      drop(fk);
+      /* פנייה חדשה: עוברים לרשימה שבה היא נמצאת */
+      const l = a === 'lead' && !extra.id && S.leads.find((l) => !ids.has(l.id));
+      if (l && tab === 'leads') {
+        lf = Object.keys(STAGES).find((k) => STAGES[k][1](l));
+        lq = '';
+        draw();
+      }
+    }
     return;
   }
   if (t.id === 'lf') {
@@ -1216,7 +1470,8 @@ else show(false);
 let live,
   flying = false;
 const free = () => S && !isDemo && !busy && !undo && !$('dlg').open && !$('app').hidden && !$('sub')?.classList.contains('open');
-const some = (L, one, many) => (L.length > 1 ? L.length + ' ' + many : L.length ? one + (L[0].name || L[0].email || L[0].phone) : '');
+const some = (L, one, many) =>
+  L.length > 1 ? L.length + ' ' + many : L.length ? one + (L[0].name || L[0].email || L[0].phone) : '';
 const refresh = (r, x) => {
   const pays = new Map(S.orders.map((o) => [o.id, o.pay])),
     ids = new Set(S.leads.map((l) => l.id)),
@@ -1229,12 +1484,12 @@ const refresh = (r, x) => {
   /* בהגדרות יש טופס פתוח, ולכן המסך עצמו לא מצויר מחדש */
   if (tab !== 'settings') {
     const y = scrollY,
-      find = document.activeElement?.id === 'find' ? document.activeElement.selectionStart : -1,
+      find = /^l?find$/.test(document.activeElement?.id) ? document.activeElement.selectionStart : -1,
       open = !!$('m').querySelector('details[open]'),
       inner = $('m').querySelector('.one')?.scrollTop || 0;
     draw();
     if (inner) $('m').querySelector('.one')?.scrollTo(0, inner);
-    if (find >= 0) $('find')?.setSelectionRange(find, find);
+    if (find >= 0) document.activeElement.setSelectionRange?.(find, find);
     if (open) $('m').querySelector('details')?.setAttribute('open', '');
     scrollTo(0, y);
   }

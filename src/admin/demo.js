@@ -113,6 +113,7 @@ const demo = (() => {
   const leads = [
     L('l1', '', '', 'demo20@example.com', 'תקציר מהדף', 'אל הכתר', 'חדשה'),
     L('l2', 'רחל לוי', '0505550101', 'demo1@example.com', 'טריילר מהדף', 'אל הכתר', 'הזמינה', { order: 'demo-1' }),
+    L('l4', 'מלכה דיין', '', 'demo21@example.com', 'טריילר מהדף', 'שעת השיא', 'חדשה', { consent: 'כן', at: ago(30) }),
     L('l3', 'יעל אדלר', '0505550130', '', 'טלפון', 'שעת השיא', 'מתלבטת', { next: day(0), notes: 'רוצה להתייעץ עם המשפחה' }),
   ];
   orders.slice(7).forEach((o, i) => {
@@ -211,7 +212,7 @@ const demo = (() => {
     },
     lead: (d) => {
       if (!d.name && !d.phone && !d.email) throw Error('צריך שם, טלפון או מייל');
-      save(leads, d, () => L('l' + Date.now(), '', '', '', '', '', ''));
+      save(leads, d, () => L('l' + Date.now(), '', '', '', '', '', '', { at: Date.now() }));
     },
     point: (d) => {
       if (!d.id && !d.name) throw Error('חסר שם נקודה');
