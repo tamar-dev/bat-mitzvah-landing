@@ -1,7 +1,20 @@
-"""Embeds fonts and image into one file: python3 build.py -> ../index.html"""
+"""Builds the two single-file pages: python3 src/build.py
+src/page.html                          -> index.html
+src/admin/page.html + css + js + webp  -> admin/index.html"""
 import base64,pathlib
 d=pathlib.Path(__file__).parent
-t=(d/'page.html').read_text()
-for n,m in{'rubik-hebrew-wght-normal.woff2':'font/woff2','rubik-latin-wght-normal.woff2':'font/woff2','hero.webp':'image/webp','prog-keter.webp':'image/webp','prog-shia.webp':'image/webp','prog-zehut.webp':'image/webp'}.items():
-    t=t.replace(n,f'data:{m};base64,'+base64.b64encode((d/n).read_bytes()).decode())
+FONTS=['rubik-hebrew-wght-normal.woff2','rubik-latin-wght-normal.woff2']
+def embed(t,folder,names):
+    for n in names:
+        t=t.replace(n,f'data:{"font/woff2" if n.endswith("woff2") else "image/webp"};base64,'+base64.b64encode((folder/n).read_bytes()).decode())
+    return t
+t=embed((d/'page.html').read_text(),d,FONTS+['hero.webp','prog-keter.webp','prog-shia.webp','prog-zehut.webp'])
 (d.parent/'index.html').write_text(t)
+a=d/'admin'
+t=(a/'page.html').read_text()
+for n in ['style.css','demo.js','app.js']:
+    mark=f'/*{n}*/'
+    assert t.count(mark)==1,mark
+    t=t.replace(mark,(a/n).read_text().strip())
+t=embed(embed(t,d,FONTS),a,['hero.webp','keter.webp','shia.webp','zehut.webp'])
+(d.parent/'admin'/'index.html').write_text(t)
