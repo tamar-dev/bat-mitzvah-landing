@@ -1,0 +1,34 @@
+/* ---------- דף הנציגה. ערכי הצבע והגודל מגיעים מ-src/admin/style.css ---------- */
+.rep header { background: var(--surface); border-bottom: 1px solid var(--line); padding: 10px max(16px, calc(50vw - 344px)); display: flex; justify-content: space-between; align-items: center; min-height: 65px; }
+.rep header b { color: var(--blue); font-size: 21px; }
+.rep main { max-width: 720px; margin: auto; padding: 24px 16px 100px; }
+.rep h1 { margin-bottom: 4px; overflow-wrap: anywhere; }
+.rep .sub { color: var(--soft); margin: 0; }
+.rep h2 span { display: inline-block; background: var(--blue-pale); color: var(--blue); border-radius: 12px; padding: 0 10px; font-size: var(--small); line-height: 24px; margin-inline-start: 6px; }
+.rep h2.late { color: var(--red); }
+.rep h2.late span { background: var(--red); color: #fff; }
+.o { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-big); padding: 16px; margin-bottom: 12px; overflow-wrap: anywhere; }
+.o h3 { font-size: var(--mid); }
+.o p { margin: 2px 0 0; color: var(--soft); }
+.o p b { color: var(--ink); font-weight: 600; }
+.o .acts { margin: 14px 0 0; }
+.o .acts > * { flex: 1 1 100%; justify-content: center; min-height: 48px; }
+.o .acts .h { flex: 1 1 140px; }
+.rep .empty { margin-top: var(--s3); }
+.rep #toast { display: flex; align-items: center; }
+@media (min-width: 620px) {
+  .o .acts > *, .o .acts .h { flex: 0 1 auto; }
+}
+/* פניות */
+.rep .new { margin: var(--s2) 0 0; }
+.o .txt { color: var(--ink); white-space: pre-line; margin: 6px 0; }
+.o .ans { background: var(--blue-pale); color: var(--ink); border-radius: var(--r); padding: 8px 12px; margin-top: 8px; white-space: pre-line; }
+.o .tag { margin: 0; }
+.rep dialog label { display: block; margin-top: 12px; }
+.rep dialog fieldset { border: 0; padding: 0; margin: 14px 0 0; }
+.rep dialog legend { padding: 0; }
+.rep dialog .lv { display: flex; gap: 10px; align-items: center; border: 1px solid var(--edge); border-radius: var(--r); padding: 8px 12px; margin-top: 8px; min-height: 48px; cursor: pointer; }
+.rep dialog .lv:has(:checked) { border-color: var(--blue); background: var(--blue-pale); }
+.rep dialog .lv input { width: 20px; min-height: 20px; height: 20px; flex: none; margin: 0; }
+.rep dialog .lv small { display: block; color: var(--soft); }
+.rep dialog .hint { color: var(--soft); font-size: var(--small); margin: 6px 0 0; }

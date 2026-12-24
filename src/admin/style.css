@@ -229,7 +229,8 @@ dialog::backdrop { background: #0d1734aa; }
 .ld b, .iss b { font-weight: 600; margin-inline-end: 10px; }
 .ld p, .iss p { margin: 0; color: var(--soft); }
 .ld p { font-size: var(--small); }
-.ld .say { color: var(--ink); font-size: var(--text); }
+.ld .say, .iss .say { color: var(--ink); font-size: var(--text); }
+.iss .say { white-space: pre-line; overflow-wrap: anywhere; }
 .ld .acts { margin: 0; justify-content: flex-end; min-width: 250px; }
 .ct { display: flex; flex-direction: column; align-items: flex-start; overflow-wrap: anywhere; font-size: var(--small); }
 .ct a { color: var(--blue); font-size: var(--text); font-weight: 500; text-decoration: none; padding: 4px 0; }

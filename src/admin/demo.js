@@ -127,6 +127,17 @@ const demo = (() => {
     if (i % 3 === 0)
       leads.unshift(L('g' + i, '', '', 'demo-g' + i + '@example.com', 'תקציר מהדף', 'שעת השיא', 'חדשה', { at: o.at }));
   });
+  const K = (id, h, from, to, level, text, state, reply) => ({ id, at: ago(h), from, to, level, text, state, reply, doneAt: reply ? ago(h - 2) : 0, doneBy: '' });
+  const asks = [
+    K('k1', 1, 'p1', 'מילכה', 'דחופה מאוד', 'לקוחה מחכה אצלי והאונקי לא נפתח.', 'פתוחה', ''),
+    K('k2', 20, 'p4', 'מילכה', 'רגילה', 'אפשר לקבל עוד אונקי אחד לחודש הבא?', 'פתוחה', ''),
+    K('k3', 5, 'p5', 'p1', 'דחופה', 'יש אצלך אונקי פנוי של "שעת השיא" ליום שלישי?', 'פתוחה', ''),
+    K('k4', 70, 'p1', 'מילכה', 'רגילה', 'מתי מגיעים האונקים החדשים?', 'טופלה', 'ביום ראשון בבוקר.'),
+  ];
+  const nm = (id) => {
+    const p = points.find((p) => p.id === id);
+    return p ? [p.rep, p.name].filter(Boolean).join(', ') : id;
+  };
   const log = [
     [ago(149), 'SUMIT', 'demo-2', 'התשלום אושר'],
     [ago(199), 'SUMIT', 'demo-3', 'התשלום אושר'],
@@ -230,6 +241,7 @@ const demo = (() => {
       for (let i = 0; i < Math.min(20, +d.count || 1); i++)
         units.push({ id: 'א' + (units.length + 1), point: d.point, programs: d.programs, notes: d.notes, state: 'תקין' });
     },
+    askDone: (d) => Object.assign(asks.find((k) => k.id === d.id), { state: 'טופלה', reply: d.reply, doneAt: Date.now() }),
     fixed: (d) =>
       Object.assign(
         units.find((u) => u.id === d.id),
@@ -257,6 +269,9 @@ const demo = (() => {
         add(o, true, 'אין אונקי פנוי ב' + o.spot + ' ל-' + d, 'open', 'לכרטיס');
       if (o.onki !== 'הוחזר' && g < -3) add(o, true, 'האונקי לא חזר ל' + o.spot + '. האירוע היה ב-' + d, 'back', 'האונקי חזר');
     });
+    asks
+      .filter((k) => k.to === 'מילכה' && k.state === 'פתוחה')
+      .forEach((k) => add({ id: k.id, name: nm(k.from) }, ['רגילה', 'דחופה', 'דחופה מאוד'].indexOf(k.level), 'פנייה ' + k.level + ': ' + k.text, 'ask', 'מענה'));
     units
       .filter((u) => u.state !== 'תקין')
       .forEach((u) => add({ id: u.id, name: 'אונקי ' + u.id }, false, 'תקלה ב' + u.point, 'unit', 'תוקן'));
@@ -284,6 +299,7 @@ const demo = (() => {
       tasks: tasks(),
       orders,
       leads,
+      asks: asks.map((k) => ({ ...k, fromName: nm(k.from), toName: nm(k.to), phone: points.find((p) => p.id === k.from)?.phone || '' })),
       units,
       points,
       log,

@@ -1,4 +1,4 @@
-# מפרסם רק את הדף ואת מסך הניהול, בלי קובצי המקור
+# מפרסם רק את הדף, את מסך הניהול ואת דף הנציגות, בלי קובצי המקור
 [build]
-  command = "mkdir -p dist && cp -r index.html admin _headers dist/"
+  command = "mkdir -p dist && cp -r index.html admin rep _headers dist/"
   publish = "dist"

@@ -232,7 +232,8 @@ dialog::backdrop { background: #0d1734aa; }
 .ld b, .iss b { font-weight: 600; margin-inline-end: 10px; }
 .ld p, .iss p { margin: 0; color: var(--soft); }
 .ld p { font-size: var(--small); }
-.ld .say { color: var(--ink); font-size: var(--text); }
+.ld .say, .iss .say { color: var(--ink); font-size: var(--text); }
+.iss .say { white-space: pre-line; overflow-wrap: anywhere; }
 .ld .acts { margin: 0; justify-content: flex-end; min-width: 250px; }
 .ct { display: flex; flex-direction: column; align-items: flex-start; overflow-wrap: anywhere; font-size: var(--small); }
 .ct a { color: var(--blue); font-size: var(--text); font-weight: 500; text-decoration: none; padding: 4px 0; }
@@ -507,6 +508,17 @@ const demo = (() => {
     if (i % 3 === 0)
       leads.unshift(L('g' + i, '', '', 'demo-g' + i + '@example.com', 'תקציר מהדף', 'שעת השיא', 'חדשה', { at: o.at }));
   });
+  const K = (id, h, from, to, level, text, state, reply) => ({ id, at: ago(h), from, to, level, text, state, reply, doneAt: reply ? ago(h - 2) : 0, doneBy: '' });
+  const asks = [
+    K('k1', 1, 'p1', 'מילכה', 'דחופה מאוד', 'לקוחה מחכה אצלי והאונקי לא נפתח.', 'פתוחה', ''),
+    K('k2', 20, 'p4', 'מילכה', 'רגילה', 'אפשר לקבל עוד אונקי אחד לחודש הבא?', 'פתוחה', ''),
+    K('k3', 5, 'p5', 'p1', 'דחופה', 'יש אצלך אונקי פנוי של "שעת השיא" ליום שלישי?', 'פתוחה', ''),
+    K('k4', 70, 'p1', 'מילכה', 'רגילה', 'מתי מגיעים האונקים החדשים?', 'טופלה', 'ביום ראשון בבוקר.'),
+  ];
+  const nm = (id) => {
+    const p = points.find((p) => p.id === id);
+    return p ? [p.rep, p.name].filter(Boolean).join(', ') : id;
+  };
   const log = [
     [ago(149), 'SUMIT', 'demo-2', 'התשלום אושר'],
     [ago(199), 'SUMIT', 'demo-3', 'התשלום אושר'],
@@ -610,6 +622,7 @@ const demo = (() => {
       for (let i = 0; i < Math.min(20, +d.count || 1); i++)
         units.push({ id: 'א' + (units.length + 1), point: d.point, programs: d.programs, notes: d.notes, state: 'תקין' });
     },
+    askDone: (d) => Object.assign(asks.find((k) => k.id === d.id), { state: 'טופלה', reply: d.reply, doneAt: Date.now() }),
     fixed: (d) =>
       Object.assign(
         units.find((u) => u.id === d.id),
@@ -637,6 +650,9 @@ const demo = (() => {
         add(o, true, 'אין אונקי פנוי ב' + o.spot + ' ל-' + d, 'open', 'לכרטיס');
       if (o.onki !== 'הוחזר' && g < -3) add(o, true, 'האונקי לא חזר ל' + o.spot + '. האירוע היה ב-' + d, 'back', 'האונקי חזר');
     });
+    asks
+      .filter((k) => k.to === 'מילכה' && k.state === 'פתוחה')
+      .forEach((k) => add({ id: k.id, name: nm(k.from) }, ['רגילה', 'דחופה', 'דחופה מאוד'].indexOf(k.level), 'פנייה ' + k.level + ': ' + k.text, 'ask', 'מענה'));
     units
       .filter((u) => u.state !== 'תקין')
       .forEach((u) => add({ id: u.id, name: 'אונקי ' + u.id }, false, 'תקלה ב' + u.point, 'unit', 'תוקן'));
@@ -664,6 +680,7 @@ const demo = (() => {
       tasks: tasks(),
       orders,
       leads,
+      asks: asks.map((k) => ({ ...k, fromName: nm(k.from), toName: nm(k.to), phone: points.find((p) => p.id === k.from)?.phone || '' })),
       units,
       points,
       log,
@@ -1126,6 +1143,19 @@ const leadRows = () => {
 };
 /* ---------- לוח האונקים: 14 ימים. אונקי תפוס מכמה ימים לפני האירוע ועד אחריו, לפי ההגדרות ---------- */
 let page = 0;
+/* ---------- פניות של נציגות. סקריפט ישן לא מחזיר S.asks, ואז האזור לא מוצג ---------- */
+const LEVEL = { רגילה: 'o', דחופה: 'w', 'דחופה מאוד': 'h' },
+  askTag = (k) => tag(k.level, LEVEL[k.level] || 'o');
+const askRow = (k) =>
+  `<div class="iss"><div><b>${e(k.fromName)}</b>${askTag(k)}<p>אל ${e(k.toName)}, ${when(k.at)}${k.state === 'פתוחה' ? '' : '. ' + e(k.state) + ' ב-' + when(k.doneAt)}</p><p class="say">${e(k.text)}</p>${k.reply ? `<p class="say"><b>המענה:</b>${e(k.reply)}</p>` : ''}</div>${k.state === 'פתוחה' ? `<button class="${k.to === 'מילכה' ? '' : 'q'}" data-a="answer" data-id="${e(k.id)}">מענה</button>` : ''}</div>`;
+const askList = () => {
+  if (!S.asks?.length) return '';
+  const n = Object.keys(LEVEL),
+    L = [...S.asks].sort((a, b) => n.indexOf(b.level) - n.indexOf(a.level) || b.at - a.at),
+    open = L.filter((k) => k.state === 'פתוחה'),
+    done = L.filter((k) => k.state !== 'פתוחה').sort((a, b) => b.doneAt - a.doneAt);
+  return `<h2>פניות מנציגות</h2>${open.length ? `<div class="sheet">${open.map(askRow).join('')}</div>` : '<p>אין פניות פתוחות.</p>'}${done.length ? `<details><summary>פניות שנסגרו (${done.length})</summary><div class="sheet">${done.map(askRow).join('')}</div></details>` : ''}`;
+};
 const holds = (u) =>
   S.orders
     .filter((o) => o.unit === u.id && o.pay === 'paid' && o.onki !== 'הוחזר')
@@ -1227,7 +1257,7 @@ const V = {
     const row = ([t, i]) => {
       const o = S.orders.find((o) => o.id === t.id),
         s = step(t, o);
-      return `<div class="task">${o ? pic(o.key, 'k') : `<div class="ic">${t.act === 'unit' ? 'אונקי' : 'פנייה'}</div>`}<div>${o ? `<a href="${link(o.id)}" target="_self">${e(t.name)}</a>` : `<b>${e(t.name)}</b>`}<p>${e(t.text)}</p></div><button class="${t.hot ? '' : 'q'}" data-a="task" data-i="${i}">${e(s.label)}</button></div>`;
+      return `<div class="task">${o ? pic(o.key, 'k') : `<div class="ic">${t.act === 'unit' ? 'אונקי' : t.act === 'ask' ? 'נציגה' : 'פנייה'}</div>`}<div>${o ? `<a href="${link(o.id)}" target="_self">${e(t.name)}</a>` : `<b>${e(t.name)}</b>`}<p>${e(t.text)}</p></div><button class="${t.hot ? '' : 'q'}" data-a="task" data-i="${i}">${e(s.label)}</button></div>`;
     };
     const all = S.tasks.map((t, i) => [t, i]),
       group = (n, L, c) => (L.length ? `<h2 class="${c}">${n}</h2><div class="sheet">${L.map(row).join('')}</div>` : '');
@@ -1489,7 +1519,7 @@ ${o.pay === 'cancelled' ? '' : T('תשלום', ['ממתין', 'לאימות', '�
       I.length
         ? `<h2 class="${I[0][0] ? 'hot' : ''}">לטיפול</h2><div class="sheet">${I.map(([, t, s, b]) => `<div class="iss"><div><b>${t}</b><p>${s}</p></div>${b}</div>`).join('')}</div>`
         : ''
-    }${
+    }${askList()}${
       S.units.length
         ? `<div class="head bh"><h2>${short(D[0])} עד ${short(D[13])}</h2><div class="acts"><button class="q" data-a="page" data-v="-1" ${page ? '' : 'disabled'}>לשבועיים הקודמים</button><button class="q" data-a="page" data-v="1" ${page > 11 ? 'disabled' : ''}>לשבועיים הבאים</button></div></div><div class="board" role="group" aria-label="לוח אונקים"><div class="bu bd"><span></span><div class="bt">${D.map((d) => `<span class="${dayClass(d)}">${'אבגדהוש'[new Date(d + 'T12:00').getDay()]}׳<b>${short(d)}</b><small>${heb(d).split(' ')[0]}</small></span>`).join('')}</div></div>${P.map(
             (p) =>
@@ -1516,6 +1546,8 @@ ${o.pay === 'cancelled' ? '' : T('תשלום', ['ממתין', 'לאימות', '�
       .map((p) => {
         const n = S.units.filter((u) => u.point === p.name).length;
         return `<div class="ld"><div><b>${e(p.name)}</b> ${p.active === 'לא' ? tag('לא מקבלת הזמנות', 'o') : ''}<p>${n === 1 ? 'אונקי אחד' : n ? n + ' אונקים' : 'בלי אונקים מוגדרים, ולכן פתוחה לכל תאריך'}</p></div><div class="ct">${p.rep ? `<span>${e(p.rep)}</span>${p.phone ? `<a href="tel:${e(p.phone)}" target="_self"><bdi dir="ltr">${e(p.phone)}</bdi></a>` : ''}${p.email ? '' : tag('חסר מייל לעדכונים', 'w')}` : tag('חסרה נציגה', 'w')}</div><div class="acts">${
+          p.rep && p.link ? `<a class="btn q" href="${e(p.link)}" rel="noopener noreferrer">לדף שלה</a>` : ''
+        }${
           p.rep && p.link
             ? p.email
               ? `<button class="q" data-a="repmail" data-id="${e(p.id)}">שליחת קישור</button>`
@@ -1901,6 +1933,7 @@ const step = (t, o) => {
   if (t.act === 'back') return { label: 'האונקי חזר', a: 'onki', v: 'הוחזר' };
   if (t.act === 'unit') return { label: 'האונקי תוקן' };
   if (t.act === 'lead') return { label: 'לעדכן אחרי השיחה' };
+  if (t.act === 'ask') return { label: 'למענה' };
   const n = o && next(o);
   if (
     n?.a &&
@@ -2228,6 +2261,7 @@ const A = {
     if (t.act === 'back') return A.onki({ id: t.id, v: 'הוחזר' });
     if (t.act === 'unit') return A.fixed(t);
     if (t.act === 'lead') return A.lead(t);
+    if (t.act === 'ask') return A.answer(t);
     const s = step(
       t,
       S.orders.find((o) => o.id === t.id),
@@ -2489,6 +2523,21 @@ const A = {
       'נשמר',
     );
   },
+  /* פנייה של נציגה: מענה, אם צריך, וסימון שטופל. הסקריפט שולח לה מייל */
+  answer: (d) => {
+    const k = S.asks.find((k) => k.id === d.id),
+      p = S.points.find((p) => p.id === k.from);
+    ask(
+      'פנייה מ' + e(k.fromName),
+      `<p class="w">${askTag(k)}${when(k.at)}${k.to === 'מילכה' ? '' : '. נשלחה אל ' + e(k.toName)}</p><p class="w" style="white-space:pre-line">${e(k.text)}</p>${k.phone ? `<p class="w"><a href="tel:${e(k.phone)}" target="_self">חיוג: <bdi dir="ltr">${e(k.phone)}</bdi></a></p>` : ''}` +
+        Area('reply', 'מענה (לא חובה)', '') +
+        `<p class="w">${p?.email ? 'היא תקבל מייל שהפנייה טופלה, עם המענה.' : 'אין לה מייל במערכת. היא תראה את המענה בדף האישי שלה.'}</p>`,
+      'askDone',
+      { id: k.id },
+      'סימון שטופל',
+      'הפנייה סומנה כטופלה',
+    );
+  },
   copy: (d) =>
     navigator.clipboard.writeText(d.v).then(
       () => say('הקישור הועתק'),
@@ -2690,7 +2739,9 @@ const refresh = (r, x) => {
     ids = new Set(S.leads.map((l) => l.id)),
     orders = r.orders.filter((o) => !pays.has(o.id)),
     paid = r.orders.filter((o) => o.pay === 'paid' && pays.has(o.id) && pays.get(o.id) !== 'paid'),
-    leads = r.leads.filter((l) => !ids.has(l.id) && !l.order);
+    leads = r.leads.filter((l) => !ids.has(l.id) && !l.order),
+    known = new Set((S.asks || []).map((k) => k.id)),
+    asks = (r.asks || []).filter((k) => k.to === 'מילכה' && k.state === 'פתוחה' && !known.has(k.id)).map((k) => ({ name: k.fromName }));
   orders.forEach((o) => unseen.add(o.id));
   S = r;
   raw = x;
@@ -2710,6 +2761,7 @@ const refresh = (r, x) => {
     some(orders, 'הזמנה חדשה: ', 'הזמנות חדשות'),
     some(paid, 'התקבל תשלום: ', 'תשלומים התקבלו'),
     some(leads, 'פנייה חדשה: ', 'פניות חדשות'),
+    some(asks, 'פנייה מנציגה: ', 'פניות חדשות מנציגות'),
   ].filter(Boolean);
   if (news.length) say(news.join(' · '));
 };
