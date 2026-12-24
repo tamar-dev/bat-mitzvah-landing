@@ -1077,7 +1077,7 @@ const events = (c) => {
 const eventRow = (g) => {
   const t = g.L.join('\n'),
     c = /בוטלה|נכשלה|עם תקלה/.test(t) ? 'bad' : g.day === S.today ? 'now' : /התשלום אושר|האונקי הוחזר/.test(t) ? 'ok' : '';
-  return `<li class="${c}"><time datetime="${g.day}">${g.day === S.today ? 'היום' : +g.day.slice(8) + '/' + +g.day.slice(5, 7) + '/' + g.day.slice(2, 4)}${g.o ? ', ' + e(g.o.program) : ''}</time>${g.L.map(e).join('<br>')}</li>`;
+  return `<li class="${c}"><time datetime="${g.day}">${g.day === S.today ? 'היום' : +g.day.slice(8) + '/' + +g.day.slice(5, 7) + '/' + g.day.slice(2, 4)}${g.o ? ', ' + e(g.o.program) + ', אירוע ב-' + short(g.o.day) : ''}</time>${g.L.map(e).join('<br>')}</li>`;
 };
 const leadRow = (l) => {
   const o = l.order && S.orders.find((o) => o.id === l.order),
