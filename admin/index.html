@@ -469,6 +469,7 @@ const demo = (() => {
     email: i === 1 || i === 5 ? 'rep' + i + '@example.com' : '',
     info: i === 1 ? 'רחוב הדוגמה 5, בערב' : '',
     active: 'כן',
+    ver: '',
     link: 'https:/' + '/example.com/',
   }));
   const units = [
@@ -614,7 +615,13 @@ const demo = (() => {
     },
     point: (d) => {
       if (!d.id && !d.name) throw Error('חסר שם נקודה');
-      save(points, d, () => ({ id: 'p' + Date.now(), active: 'כן', link: 'https:/' + '/example.com/' }));
+      save(points, d, () => ({ id: 'p' + Date.now(), active: 'כן', ver: '', link: 'https:/' + '/example.com/' }));
+    },
+    relink: (d) => {
+      const p = points.find((p) => p.id === d.id);
+      p.ver = String(Date.now());
+      p.link = 'https:/' + '/example.com/?' + p.ver;
+      note('', 'הוחלף הקישור האישי של ' + p.rep);
     },
     unit: (d) => {
       if (!d.programs) throw Error('צריך לבחור לפחות תכנית אחת');
@@ -1553,7 +1560,7 @@ ${o.pay === 'cancelled' ? '' : T('תשלום', ['ממתין', 'לאימות', '�
               ? `<button class="q" data-a="repmail" data-id="${e(p.id)}">שליחת קישור</button>`
               : `<button class="q" data-a="copy" data-v="${e(p.link)}">העתקת קישור</button>`
             : ''
-        }<button class="q" data-a="point" data-id="${e(p.id)}">עריכה</button></div></div>`;
+        }${p.rep && 'ver' in p ? `<button class="q" data-a="relink" data-id="${e(p.id)}">החלפת קישור</button>` : ''}<button class="q" data-a="point" data-id="${e(p.id)}">עריכה</button></div></div>`;
       })
       .join('')}</div>`;
   },
@@ -2319,6 +2326,23 @@ const A = {
       hint: '',
     });
   },
+  /* מבטל את הקישור הקודם. אחר כך פותח את המייל עם החדש, בלי טיוטה ישנה שמכילה את הקישור שבוטל.
+     סקריפט ישן לא מחזיר ver, ואז הכפתור לא מוצג */
+  relink: (d) => {
+    const p = S.points.find((p) => p.id === d.id);
+    ask(
+      'להחליף את הקישור האישי?',
+      `<p class="w">הקישור הנוכחי של ${e(p.name)} יפסיק לעבוד מיד, גם במיילים שכבר נשלחו. מתאים כשמחליפים נציגה, או כשהקישור הגיע למישהי אחרת.</p><p class="w">אחרי ההחלפה צריך לשלוח ל${e(p.rep)} את הקישור החדש${p.email ? ', והמייל ייפתח מוכן לשליחה' : '. אין לה מייל במערכת, ולכן מעתיקים אותו עם "העתקת קישור"'}.</p>`,
+      'relink',
+      { id: p.id },
+      'כן, להחליף',
+    );
+    form.run = async () => {
+      if (!(await act('relink', { id: p.id }, 'הקישור הוחלף, והקודם כבר לא עובד'))) return;
+      Object.keys(texts('rep')).forEach((k) => drop(mailKey(p.id, k)));
+      if (p.email) A.repmail({ id: p.id });
+    };
+  },
   copymail: () =>
     navigator.clipboard.writeText($('f-subject').value + '\n\n' + $('f-body').value).then(
       () => ($('ferr').textContent = 'הנושא והתוכן הועתקו'),
@@ -2486,7 +2510,8 @@ const A = {
               p.active,
             )
           : '') +
-        Area('info', 'כתובת ושעות, כפי שיישלח ללקוחה', p.info),
+        Area('info', 'כתובת ושעות, כפי שיישלח ללקוחה', p.info) +
+        (p.rep && 'ver' in p ? '<p class="w hint">הנציגה התחלפה? אחרי השמירה לוחצים על "החלפת קישור", כדי שהקודמת לא תוכל להיכנס לדף.</p>' : ''),
       'point',
       p.id ? { id: p.id } : {},
       '',

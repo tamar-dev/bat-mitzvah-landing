@@ -85,9 +85,17 @@ const go = async (a, d, done, back, quiet) => {
   try {
     const r = await call(a || '', d || {});
     if (mine !== key) return false;
+    /* הקישור הוחלף: גם דף שכבר פתוח מפסיק להציג פרטים של לקוחות */
+    if (/הקישור לא תקין/.test(r.error)) {
+      D = null;
+      if ($('dlg').open) $('dlg').close();
+      say('');
+      stop('הקישור כבר לא פעיל', r.error);
+      return false;
+    }
     if (r.error) {
       if (D) say(quiet ? '' : r.error);
-      else stop('אי אפשר לפתוח את הדף', r.error, !/הקישור לא תקין/.test(r.error));
+      else stop('אי אפשר לפתוח את הדף', r.error, true);
       return false;
     }
     const had = D && new Set(D.asks.map((k) => k.id)),

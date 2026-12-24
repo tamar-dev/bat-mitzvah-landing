@@ -88,6 +88,7 @@ const demo = (() => {
     email: i === 1 || i === 5 ? 'rep' + i + '@example.com' : '',
     info: i === 1 ? 'רחוב הדוגמה 5, בערב' : '',
     active: 'כן',
+    ver: '',
     link: 'https:/' + '/example.com/',
   }));
   const units = [
@@ -233,7 +234,13 @@ const demo = (() => {
     },
     point: (d) => {
       if (!d.id && !d.name) throw Error('חסר שם נקודה');
-      save(points, d, () => ({ id: 'p' + Date.now(), active: 'כן', link: 'https:/' + '/example.com/' }));
+      save(points, d, () => ({ id: 'p' + Date.now(), active: 'כן', ver: '', link: 'https:/' + '/example.com/' }));
+    },
+    relink: (d) => {
+      const p = points.find((p) => p.id === d.id);
+      p.ver = String(Date.now());
+      p.link = 'https:/' + '/example.com/?' + p.ver;
+      note('', 'הוחלף הקישור האישי של ' + p.rep);
     },
     unit: (d) => {
       if (!d.programs) throw Error('צריך לבחור לפחות תכנית אחת');
