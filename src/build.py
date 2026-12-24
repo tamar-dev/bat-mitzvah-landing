@@ -12,7 +12,7 @@ t=embed((d/'page.html').read_text(),d,FONTS+['hero.webp','prog-keter.webp','prog
 (d.parent/'index.html').write_text(t)
 a=d/'admin'
 t=(a/'page.html').read_text()
-for n in ['style.css','demo.js','app.js']:
+for n in ['style.css','demo.js','mails.js','app.js']:
     mark=f'/*{n}*/'
     assert t.count(mark)==1,mark
     t=t.replace(mark,(a/n).read_text().strip())

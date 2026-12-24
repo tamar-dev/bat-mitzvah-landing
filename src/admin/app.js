@@ -62,7 +62,6 @@ const act = async (a, d, done, back) => {
       say('');
       return false;
     }
-    const had = S?.tasks.length;
     S = r;
     show(true);
     if (r.error) {
@@ -71,10 +70,9 @@ const act = async (a, d, done, back) => {
       draw();
       return false;
     }
-    say(done || '', back);
+    say(done ? '✓ ' + done : '', back);
     $('dlg').close();
     draw();
-    if (a && had > S.tasks.length) party(S.tasks.length ? 28 : 120);
     return true;
   } catch (x) {
     const m = 'אין תקשורת עם השרת. כדאי לרענן ולבדוק אם הפעולה נשמרה.';
@@ -103,21 +101,62 @@ const show = (on) => {
   $('login').hidden = on;
   if (!on) $('dlg').close();
 };
-const PAY = { waiting: 'ממתין לתשלום', reported: 'לאמת תשלום', paid: 'שולם', cancelled: 'בוטל' },
   tag = (t, c) => `<span class="tag ${c || ''}">${e(t)}</span>`;
-const tags = (o) =>
-  o.pay !== 'paid'
-    ? tag(PAY[o.pay], { reported: 'h', waiting: 'w' }[o.pay] || 'o')
-    : tag('שולם') +
-      tag(o.content === 'נשלח' ? 'הקבצים נשלחו' : o.content || 'קבצים: לא ידוע', o.content === 'נשלח' ? '' : 'w') +
-      tag(o.onki ? 'אונקי: ' + o.onki : 'אונקי: אצל הנציגה', o.onki === 'הוחזר' ? '' : o.onki ? 'w' : 'o');
+/* ---------- מצב ההזמנה: תשלום, קבצים, אונקי. y הושלם, n ממתין, r דחוף, o עוד לא הגיע הזמן ---------- */
+const hasTask = (o, a) => S.tasks.some((t) => t.id === o.id && (!a || t.act === a));
+const state = (o) => {
+  if (o.pay !== 'paid') return [o.pay === 'reported' ? ['r', 'לאמת'] : ['n', 'ממתין'], ['o', 'עוד לא'], ['o', 'עוד לא']];
+  return [
+    ['y', 'שולם'],
+    o.content === 'נשלח'
+      ? ['y', 'נשלחו']
+      : o.content === 'ממתין לתמונות'
+        ? ['n', 'חסרות תמונות']
+        : o.content === 'בעריכה'
+          ? ['n', 'בעריכה']
+          : ['n', 'לשלוח'],
+    o.onki === 'הוחזר'
+      ? ['y', 'הוחזר']
+      : hasTask(o, 'back')
+        ? ['r', 'באיחור']
+        : o.onki
+          ? ['n', 'אצל הלקוחה']
+          : ['o', 'אצל הנציגה'],
+  ];
+};
+const bars = (o) =>
+  o.pay === 'cancelled'
+    ? `<span class="pg">${tag('בוטלה', 'o')}</span>`
+    : `<span class="pg">${state(o)
+        .map(([c, w], i) => `<span class="${c}"><i></i><small>${['תשלום', 'קבצים', 'אונקי'][i]}</small> <b>${w}</b></span>`)
+        .join('')}</span>`;
+/* הצעד הבא: משפט אחד, ופעולה אחת. a היא הפעולה, v הערך שלה */
+const next = (o) => {
+  const past = o.day < S.today;
+  if (o.pay === 'cancelled') return { text: 'ההזמנה בוטלה.' };
+  if (o.pay === 'reported') return { text: 'דיווחה על העברה. לאמת בבנק ולאשר.', label: 'לאשר תשלום', a: 'approve' };
+  if (o.pay === 'waiting')
+    return past ? { text: 'התאריך עבר בלי תשלום.' } : { text: 'ממתינה לתשלום.', label: 'להכין תזכורת', a: 'mail', v: 'pay' };
+  if (!o.unit && !o.onki && !past && S.units.some((u) => u.point === o.spot))
+    return { text: `אין אונקי פנוי ב${o.spot} לתאריך הזה.`, label: 'להחליף נקודה או תאריך', a: 'edit' };
+  if (o.content === 'ממתין לתמונות') return { text: 'חסרות תמונות מהלקוחה.', label: 'לבקש תמונות', a: 'mail', v: 'photos' };
+  if (o.content !== 'נשלח')
+    return o.personal && !o.file
+      ? { text: 'התמונות הגיעו. לערוך ולצרף קובץ מוכן.', label: 'להוסיף קובץ מוכן', a: 'edit' }
+      : { text: 'הקבצים עוד לא נשלחו.', label: 'לשלוח את הקבצים', a: 'send' };
+  if (o.onki === 'הוחזר') return { text: 'הכול הושלם.' };
+  if (past) return { text: 'האירוע עבר, והאונקי עוד לא סומן כהוחזר.', label: 'לסמן שהאונקי חזר', a: 'onki', v: 'הוחזר' };
+  return o.onki
+    ? { text: 'האונקי אצל הלקוחה. אין מה לעשות עד אחרי האירוע.' }
+    : { text: 'מוכנה למסירה.', label: 'לסמן שהאונקי נמסר', a: 'onki', v: 'אצל הלקוחה' };
+};
 const closed = (o) =>
   o.pay === 'cancelled' || (o.pay === 'paid' && o.onki === 'הוחזר') || (o.pay === 'waiting' && o.day < S.today);
 const link = (id) => '#orders/' + encodeURIComponent(id);
+const short = (d) => +d.slice(8) + '/' + +d.slice(5, 7) + (d.slice(0, 4) === S.today.slice(0, 4) ? '' : '/' + d.slice(2, 4));
 const line = (o) =>
-  `<tr data-a="card" data-id="${o.id}"><td><b>${il(o.day)}</b><br><span class="hint">${week(o.day)}, ${heb(o.day)}</span></td><td><a href="${link(o.id)}" target="_self">${e(o.name)}</a><br><bdi dir="ltr" class="hint">${e(o.phone)}</bdi></td><td class="wide">${e(o.program)}<br><span class="hint">${e(o.spot)}</span></td><td>${tags(o)}</td><td class="wide"><button class="q" data-a="card" data-id="${o.id}">לכרטיס</button></td></tr>`;
-const list = (L) =>
-  `<table><thead><tr><th>אירוע</th><th>לקוחה</th><th class="wide">תכנית ונקודה</th><th>מצב</th><th class="wide"></th></tr></thead><tbody>${L.map(line).join('')}</tbody></table>`;
+  `<a class="ord" href="${link(o.id)}" target="_self" ${o.id === card ? 'aria-current="true"' : ''}><span><b>${short(o.day)}</b><small>${week(o.day)}, ${heb(o.day)}</small></span><span><b>${e(o.name)}</b><small>${e(o.program)}, ${e(o.spot)}</small></span>${bars(o)}</a>`;
+const list = (L) => L.map(line).join('');
 const empty = (title, text, x) =>
   `<div class="empty"><h2>${title}</h2><p>${text}</p>${x ? `<div class="acts">${x}</div>` : ''}</div>`;
 const gap = (d) => Math.round((new Date(d + 'T12:00') - new Date(S.today + 'T12:00')) / 864e5),
@@ -125,47 +164,41 @@ const gap = (d) => Math.round((new Date(d + 'T12:00') - new Date(S.today + 'T12:
   pic = (k, c) => `<span class="im ${c} ${k.replace('2', '')}" aria-hidden="true"></span>`;
 let span = 6,
   meas = 's';
-const party = (n) => {
-  for (let i = 0; i < n; i++) {
-    const c = document.createElement('div');
-    c.className = 'cf';
-    c.style.cssText = `left:${Math.random() * 100}%;background:${['#c42a53', '#f3cf9f', '#2f5cc0', '#a9e2f3', '#f9c9cf'][i % 5]};--x:${Math.random() * 160 - 80}px;--d:${1.6 + Math.random() * 1.6}s`;
-    document.body.append(c);
-    setTimeout(() => c.remove(), 3400);
-  }
-};
 const V = {
   today() {
     const soon = S.orders
         .filter((o) => o.pay === 'paid' && o.day >= S.today && gap(o.day) <= 14)
         .sort((a, b) => (a.day < b.day ? -1 : 1)),
-      h = new Date().getHours(),
       T = S.tasks.length,
       D = S.log.filter((l) => !auto(l[1]) && l[2] && new Date(l[0]).toDateString() === new Date().toDateString()).length,
       out = S.orders.filter((o) => o.pay === 'paid' && o.onki === 'אצל הלקוחה').length,
+      wait = S.orders.filter((o) => o.pay === 'waiting' && o.day >= S.today).length,
       wk = S.log.filter((l) => auto(l[1]) && Date.now() - l[0] < 7 * 864e5).length;
-    return (
-      `<div class="top"><h1>${h < 5 ? 'לילה טוב' : h < 12 ? 'בוקר טוב' : h < 17 ? 'צהריים טובים' : h < 21 ? 'ערב טוב' : 'לילה טוב'}!</h1><p>${T ? (T === 1 ? 'דבר אחד מחכה לך' : T + ' דברים מחכים לך') + '. כל השאר כבר מטופל.' : 'הכול מטופל, אפשר ליהנות מהקפה.'}</p>${D ? `<div class="done" role="img" aria-label="טופלו היום ${D}, נשארו ${T}"><i style="width:${(D / (D + T)) * 100}%"></i></div><p class="hint" style="margin:6px 0 0">${D === 1 ? 'פעולה אחת היום' : D + ' פעולות היום'}</p>` : ''}</div>
-<div class="kps">${[
-        [soon.filter((o) => gap(o.day) <= 7).length, 'אירועים בשבוע הקרוב'],
-        [out, 'אונקים אצל לקוחות'],
-        [S.orders.filter((o) => o.pay === 'waiting' && o.day >= S.today).length, 'ממתינות לתשלום'],
-        [wk, 'פעולות שנעשו לבד השבוע'],
-      ]
-        .map(([n, l]) => `<div class="kp"><b>${n}</b><small>${l}</small></div>`)
-        .join('')}</div>` +
-      (T ? '<h2>מה מחכה לך</h2>' : '') +
-      S.tasks
-        .map((t, i) => {
-          const o = S.orders.find((o) => o.id === t.id);
-          return `<div class="card task">${o ? pic(o.key, 'k') : `<div class="ic">${t.act === 'unit' ? 'אונקי' : 'פנייה'}</div>`}<div><b>${e(t.name)}</b> ${t.hot ? tag('דחוף', 'h') : ''}<p>${e(t.text)}</p></div><button data-a="task" data-i="${i}">${e(t.label)}</button></div>`;
-        })
-        .join('') +
-      `<h2>חוגגות בקרוב</h2>` +
-      (soon.length
-        ? `<div class="evs">${soon.map((o) => `<button class="card ev" data-a="card" data-id="${o.id}">${pic(o.key, '')}<span><strong>${gap(o.day) === 0 ? 'היום, מזל טוב!' : gap(o.day) === 1 ? 'מחר' : 'בעוד ' + gap(o.day) + ' ימים'}</strong><br><b>${e(o.name)}</b><br>${week(o.day)}, ${heb(o.day)}, ${e(o.spot)}<br>${tags(o).replace(/<span class="tag ">שולם<.span>/, '')}</span></button>`).join('')}</div>`
-        : empty('אין אירועים בשבועיים הקרובים', 'כאן יופיעו הזמנות ששולמו.'))
-    );
+    const row = ([t, i]) => {
+      const o = S.orders.find((o) => o.id === t.id),
+        s = step(t, o);
+      return `<div class="task">${o ? pic(o.key, 'k') : `<div class="ic">${t.act === 'unit' ? 'אונקי' : 'פנייה'}</div>`}<div>${o ? `<a href="${link(o.id)}" target="_self">${e(t.name)}</a>` : `<b>${e(t.name)}</b>`}<p>${e(t.text)}</p></div><button class="${t.hot ? '' : 'q'}" data-a="task" data-i="${i}">${e(s.label)}</button></div>`;
+    };
+    const all = S.tasks.map((t, i) => [t, i]),
+      group = (n, L, c) => (L.length ? `<h2 class="${c}">${n}</h2><div class="sheet">${L.map(row).join('')}</div>` : '');
+    const hot = all.filter(([t]) => t.hot),
+      rest = all.filter(([t]) => !t.hot);
+    return `<div class="top"><h1>${T > 1 ? T + ' דברים מחכים לך' : T ? 'דבר אחד מחכה לך' : 'הכול מטופל'}</h1><p>${week(S.today)}, ${heb(S.today)}, ${short(S.today)}${D ? '. ' + (D === 1 ? 'פעולה אחת נעשתה היום' : D + ' פעולות נעשו היום') : ''}</p></div>
+<div class="day"><div>${T ? group('דחוף', hot, 'hot') + group(hot.length ? 'אחר כך' : 'לטיפול', rest, '') : `<div class="empty"><span class="im hero-pic" aria-hidden="true"></span><h2>אין משימות פתוחות</h2><p>כשמשהו ידרוש טיפול הוא יופיע כאן.</p></div>`}</div>
+<div><h2>אירועים קרובים</h2><div class="sheet">${
+      soon
+        .map(
+          (o) =>
+            `<a class="ev" href="${link(o.id)}" target="_self"><b>${e(o.name)}</b><span>${gap(o.day) === 0 ? 'היום, מזל טוב!' : gap(o.day) === 1 ? 'מחר' : 'בעוד ' + gap(o.day) + ' ימים'}, ${week(o.day)}, ${heb(o.day)}</span><span>${e(o.spot)}. ${e(next(o).text)}</span></a>`,
+        )
+        .join('') || '<p class="pad">אין אירועים ששולמו בשבועיים הקרובים.</p>'
+    }</div><h2>במספרים</h2><dl class="sum">${[
+      ['אונקים אצל לקוחות', out],
+      ['ממתינות לתשלום', wait],
+      ['פעולות שנעשו לבד השבוע', wk],
+    ]
+      .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`)
+      .join('')}</dl></div></div>`;
   },
   stats() {
     const M = [];
@@ -261,35 +294,56 @@ const V = {
 <div class="panel"><h2>כמה אונקים תפוסים?</h2><p>אצל לקוחות, או משובצים לשבועיים הקרובים</p>${pt.map(([n, a, b]) => `<div class="br"><span>${e(n)}</span><div class="bx" tabindex="0" data-l="${e(n)}" data-tip="${b} תפוסים, ${a - b} פנויים"><div class="mt"><i style="width:${(b / a) * 100}%"></i></div><b>${b} מתוך ${a}</b></div></div>`).join('') || '<p>עוד לא הוגדרו אונקים.</p>'}</div></div>`;
   },
   orders() {
-    return `<h1>הזמנות</h1><div class="bar"><input id="find" aria-label="חיפוש" placeholder="שם, טלפון, מייל, עיר או תכנית" value="${e(q)}"><select id="flt" aria-label="סינון">${Object.entries(
-      { open: 'פתוחות', waiting: 'ממתינות לתשלום', paid: 'שולמו', cancelled: 'בוטלו', all: 'הכול' },
-    )
-      .map(([k, v]) => `<option value="${k}"${k === f ? ' selected' : ''}>${v}</option>`)
-      .join('')}</select><button data-a="new">הזמנה חדשה</button></div><div id="ls"></div>`;
+    const chips = Object.entries(FILTERS)
+      .map(
+        ([k, [n, test]]) =>
+          `<button data-a="flt" data-v="${k}" aria-pressed="${k === f}">${n} <small>${S.orders.filter(test).length}</small></button>`,
+      )
+      .join('');
+    return `<div class="split ${card ? 'on' : ''}"><section class="pick"><div class="head"><${card ? 'h2' : 'h1'} class="t">הזמנות</${card ? 'h2' : 'h1'}><button data-a="new">הזמנה חדשה</button></div><div class="bar"><input id="find" type="search" aria-label="חיפוש" placeholder="שם, טלפון, מייל, עיר או תכנית" value="${e(q)}"></div><div class="seg" role="group" aria-label="סינון">${chips}</div><div id="ls"></div></section>${card ? `<section class="one" aria-label="כרטיס הזמנה">${V.card()}</section>` : ''}</div>`;
   },
   card() {
-    const o = S.orders.find((o) => o.id === card);
-    if (!o)
-      return (
-        '<h1>ההזמנה לא נמצאה</h1>' +
-        empty('אין הזמנה בכתובת הזו', 'ייתכן שהקישור ישן או שלא הועתק במלואו.', '<a class="btn" href="#orders" target="_self">לכל ההזמנות</a>')
-      );
+    const o = S.orders.find((o) => o.id === card),
+      close = `<button class="q" data-a="back">${side.matches ? 'סגירה' : 'חזרה'}</button>`;
+    if (!o) return `<div class="head"><h1>ההזמנה לא נמצאה</h1>${close}</div><p>ייתכן שהקישור ישן או שלא הועתק במלואו.</p>`;
     const p = S.points.find((p) => p.name === o.spot) || {},
       paid = o.pay === 'paid',
-      B = (a, t, c, x) => `<button class="${c || 'q'}" data-a="${a}" data-id="${o.id}" ${x || ''}>${t}</button>`;
-    const T = (n, L, i, b) =>
-      `<div class="trk"><h3>${n}</h3><ol>${L.map((s, j) => `<li class="${j === i ? 'on' : j < i ? 'was' : ''}" ${j === i ? 'aria-current="step"' : ''}>${s}</li>`).join('')}</ol><div class="acts" style="margin:0">${b}</div></div>`;
-    const pay = ['waiting', 'reported', 'paid'].indexOf(o.pay),
-      C = o.personal ? ['ממתין לתמונות', 'בעריכה', 'נשלח'] : ['לשלוח ידנית', 'נשלח'],
-      K = ['', 'אצל הלקוחה', 'הוחזר'];
-    return `<button class="q" data-a="back">חזרה</button><h1 style="margin-top:16px">${e(o.name)}</h1><p>${e(o.program)}, ${o.sum} ₪. ${week(o.day)}, ${il(o.day)} (${heb(o.day)}). איסוף: ${e(o.spot)}${o.unit ? ', אונקי ' + e(o.unit) : ''}</p>${o.pay === 'cancelled' ? `<p class="note">בוטלה: ${e(o.reason)}</p>` : ''}
-<div class="acts"><a class="btn q" href="tel:${e(o.phone)}"><bdi dir="ltr">${e(o.phone)}</bdi></a><a class="btn q" href="${e(wa(o.phone, 'שלום ' + o.name + ', זו ההזמנה לבת המצווה ב-' + il(o.day) + '. '))}">וואטסאפ</a><a class="btn q" href="mailto:${e(o.email)}">מייל</a>${B('edit', 'עריכת ההזמנה')}${o.pay !== 'cancelled' ? B('cancel', 'ביטול ההזמנה', 'x') : ''}</div>
-${o.pay === 'cancelled' ? '' : T('תשלום', ['ממתין', 'דיווחה, לאמת', 'שולם'], pay, paid ? '' : B('approve', 'התשלום התקבל', ' ')) + T('תוכן', C, paid ? C.indexOf(o.content) : -1, !paid ? '' : (o.content === 'ממתין לתמונות' ? `<a class="btn q" href="${e(wa(o.phone, 'שלום ' + o.name + ', כאן מעלים את התמונות לתכנית: ' + o.link))}">שליחת הקישור בוואטסאפ</a>` + B('content', 'התמונות הגיעו בדרך אחרת') : '') + (o.folder ? `<a class="btn q" href="https:&#47;&#47;drive.google.com/drive/folders/${e(o.folder)}">לתמונות</a>` : '') + (o.personal && !o.file ? B('edit', 'הוספת קובץ מוכן') : B('send', o.content === 'נשלח' ? 'שליחה חוזרת' : 'שליחת הקבצים', o.content === 'נשלח' ? 'q' : ' '))) + T('אונקי', ['אצל הנציגה', 'אצל הלקוחה', 'הוחזר'], paid ? K.indexOf(o.onki) : -1, !paid ? '' : (o.onki === '' ? B('onki', 'נמסר', 'q', 'data-v="אצל הלקוחה"') : '') + (o.onki === 'אצל הלקוחה' || (o.onki === '' && o.day < S.today) ? B('onki', 'חזר', 'q', 'data-v="הוחזר"') : '') + (o.onki ? B('onki', 'ביטול הסימון', 'q', 'data-v=""') : p.email ? B('rep', 'מייל לנציגה') : ''))}
-<div class="two"><div><h2>פרטים</h2><p>${e(o.street)}${o.city ? ', ' + e(o.city) : ''}<br><bdi dir="ltr">${e(o.email)}</bdi>${o.phone2 ? '<br><bdi dir="ltr">' + e(o.phone2) + '</bdi>' : ''}${o.from ? '<br>הגיעה דרך: ' + e(o.from) : ''}<br>נציגה: ${e(p.rep || 'לא הוגדרה')}${p.phone ? ', <bdi dir="ltr">' + e(p.phone) + '</bdi>' : ''}</p>${o.notes ? `<p class="note">${e(o.notes)}</p>` : ''}</div>
-<div><h2>מה קרה</h2><ul class="log"><li><time>${when(o.at)}</time> ההזמנה נרשמה</li>${S.log
+      n = next(o),
+      B = (a, t, v, c) =>
+        a === n.a && (v || '') === (n.v || '')
+          ? ''
+          : `<button class="${c || 'q'}" data-a="${a}" data-id="${o.id}" ${v === undefined ? '' : `data-v="${e(v)}"`}>${t}</button>`;
+    const folder = o.folder
+      ? `<a class="btn q" href="https:&#47;&#47;drive.google.com/drive/folders/${e(o.folder)}">לתמונות</a>`
+      : '';
+    const T = (name, L, i, b) =>
+      `<div class="trk"><h3>${name}</h3><ol>${L.map((s, j) => `<li class="${j === i ? 'on' : j < i ? 'was' : ''}" ${j === i ? 'aria-current="step"' : ''}>${s}</li>`).join('')}</ol>${b ? `<div class="acts">${b}</div>` : ''}</div>`;
+    const C = o.personal ? ['ממתין לתמונות', 'בעריכה', 'נשלח'] : ['לשלוח ידנית', 'נשלח'];
+    const files = !paid
+      ? ''
+      : (o.content === 'ממתין לתמונות' ? B('content', 'התמונות הגיעו בדרך אחרת') : '') +
+        folder +
+        (o.personal && !o.file
+          ? o.content === 'נשלח'
+            ? ''
+            : B('edit', 'הוספת קובץ מוכן')
+          : B('send', o.content === 'נשלח' ? 'שליחה חוזרת' : 'שליחת הקבצים'));
+    const usb = !paid
+      ? ''
+      : (o.onki === '' ? B('onki', 'נמסר', 'אצל הלקוחה') : '') +
+        (o.onki === 'אצל הלקוחה' || (o.onki === '' && o.day < S.today) ? B('onki', 'חזר', 'הוחזר') : '') +
+        (o.onki === 'אצל הלקוחה' && o.day < S.today ? B('mail', 'תזכורת במייל', 'back') : '') +
+        (o.onki ? B('onki', 'ביטול הסימון', '') : p.email ? B('rep', 'מייל לנציגה') : '');
+    return `<div class="head"><h1>${e(o.name)}</h1>${close}</div><p class="sub">${e(o.program)}, ${o.sum} ₪<br>${week(o.day)}, ${il(o.day)} (${heb(o.day)})<br>איסוף: ${e(o.spot)}${o.unit ? ', אונקי ' + e(o.unit) : ''}</p>${o.notes ? `<p class="note">${e(o.notes)}</p>` : ''}
+<div class="next"><h2>הצעד הבא</h2><p>${e(n.text)}${o.pay === 'cancelled' && o.reason ? ' הסיבה: ' + e(o.reason) : ''}</p>${n.a ? `<button data-a="${n.a}" data-id="${o.id}" ${n.v ? `data-v="${e(n.v)}"` : ''}>${e(n.label)}</button>` : ''}</div>
+<div class="acts"><a class="btn q" href="tel:${e(o.phone)}" target="_self"><bdi dir="ltr">${e(o.phone)}</bdi></a>${`<button class="q" data-a="mail" data-id="${o.id}">מייל</button><button class="q" data-a="edit" data-id="${o.id}">עריכה</button>`}</div>
+${o.pay === 'cancelled' ? '' : T('תשלום', ['ממתין', 'לאימות', 'שולם'], ['waiting', 'reported', 'paid'].indexOf(o.pay), paid ? '' : B('approve', 'התשלום התקבל')) + T('קבצים', C, paid ? C.indexOf(o.content) : -1, files) + T('אונקי', ['אצל הנציגה', 'אצל הלקוחה', 'הוחזר'], paid ? ['', 'אצל הלקוחה', 'הוחזר'].indexOf(o.onki) : -1, usb)}
+<h2>פרטים</h2><p>${o.street || o.city ? e([o.street, o.city].filter(Boolean).join(', ')) + '<br>' : ''}${o.email ? `<bdi dir="ltr">${e(o.email)}</bdi>` : 'אין מייל בהזמנה'}${o.phone2 ? '<br><bdi dir="ltr">' + e(o.phone2) + '</bdi>' : ''}${o.from ? '<br>הגיעה דרך: ' + e(o.from) : ''}<br>נציגה: ${e(p.rep || 'לא הוגדרה')}${p.phone ? ', <bdi dir="ltr">' + e(p.phone) + '</bdi>' : ''}</p>
+<h2>מה קרה</h2><ul class="log"><li><time>${when(o.at)}</time> ההזמנה נרשמה</li>${S.log
       .filter((l) => l[2] === o.id)
       .map((l) => `<li><time>${when(l[0])}</time> ${e(l[3])} <span class="hint">(${e(l[1])})</span></li>`)
-      .join('')}</ul></div></div>`;
+      .join('')}</ul>
+<details><summary>עוד פעולות</summary><div class="acts"><a class="btn q" href="${e(wa(o.phone, 'שלום ' + o.name + ', זו ההזמנה לבת המצווה ב-' + il(o.day) + '. '))}">וואטסאפ</a>${o.pay !== 'cancelled' ? `<button class="x" data-a="cancel" data-id="${o.id}">ביטול ההזמנה</button>` : ''}</div></details>`;
   },
   leads() {
     const L = [...S.leads].reverse();
@@ -345,16 +399,35 @@ const found = (o) => {
       .toLowerCase();
   return s.split(/\s+/).every((w) => hay.includes(w));
 };
+const FILTERS = {
+  open: ['פתוחות', (o) => !closed(o)],
+  todo: ['דורש טיפול', (o) => hasTask(o)],
+  waiting: ['לא שולם', (o) => o.pay === 'reported' || (o.pay === 'waiting' && o.day >= S.today)],
+  paid: ['שולמו', (o) => o.pay === 'paid'],
+  cancelled: ['בוטלו', (o) => o.pay === 'cancelled'],
+  all: ['הכול', () => true],
+};
+/* הרשימה מוצגת בקבוצות של 40. פתוחות מהקרוב לרחוק, והשאר מהחדש לישן */
+let limit = 40;
 const rows = () => {
-  const inF = (o) =>
-      f === 'all' || (f === 'open' ? !closed(o) : f === 'waiting' ? o.pay === 'waiting' || o.pay === 'reported' : o.pay === f),
-    L = S.orders.filter(found).sort((a, b) => (a.day < b.day ? -1 : 1)),
+  const inF = FILTERS[f][1],
+    dir = /open|todo|waiting/.test(f) ? 1 : -1,
+    L = S.orders.filter(found).sort((a, b) => (a.day < b.day ? -dir : a.day > b.day ? dir : 0)),
     A = L.filter(inF),
     B = q.trim() ? L.filter((o) => !inF(o)) : [];
   $('ls').innerHTML =
-    (A.length ? list(A) : B.length ? '' : empty('לא נמצאו הזמנות', q.trim() ? 'כדאי לבדוק את האיות, או לחפש לפי טלפון.' : 'אין הזמנות בסינון הזה.')) +
-    (B.length ? `<h2>נמצאו גם מחוץ לסינון</h2>${list(B)}` : '');
+    (A.length
+      ? list(A.slice(0, limit))
+      : B.length
+        ? ''
+        : empty('לא נמצאו הזמנות', q.trim() ? 'כדאי לבדוק את האיות, או לחפש לפי טלפון.' : 'אין הזמנות בסינון הזה.')) +
+    (A.length > limit
+      ? `<div class="acts pad"><button class="q" data-a="morerows">להציג עוד ${Math.min(40, A.length - limit)} מתוך ${A.length - limit}</button></div>`
+      : '') +
+    (B.length ? `<h2>נמצאו גם מחוץ לסינון</h2>${list(B.slice(0, 40))}` : '');
 };
+const side = matchMedia('(min-width: 1200px)');
+side.addEventListener('change', () => S && card && !$('dlg').open && draw());
 /* ---------- כתובות: #today, #orders, #orders/<מזהה>, #leads, #onki, #stats, #settings ---------- */
 const TABS = { today: 'היום', orders: 'הזמנות', leads: 'פניות', onki: 'אונקים', stats: 'נתונים', settings: 'הגדרות' };
 const ICON = {
@@ -390,7 +463,9 @@ const go = (h) => {
 addEventListener('hashchange', () => {
   scrolls[here] = scrollY;
   here = location.hash;
-  const f = forward;
+  const f = forward,
+    beside = side.matches && tab === 'orders',
+    old = card;
   forward = false;
   parse();
   if (!S) return;
@@ -401,15 +476,20 @@ addEventListener('hashchange', () => {
     if (dirty) say('הפרטים נשמרו כטיוטה');
   }
   draw();
-  scrollTo(0, f ? 0 : scrolls[here] || 0);
-  $('m').querySelector('h1')?.focus({ preventScroll: true });
+  if (!beside || tab !== 'orders') scrollTo(0, f ? 0 : scrolls[here] || 0);
+  ((old && !card && $('m').querySelector(`a[href="${CSS.escape(link(old))}"]`)) || $('m').querySelector('h1')).focus({
+    preventScroll: true,
+  });
 });
 history.scrollRestoration = 'manual';
 const mark = (el) =>
   el.id
     ? '#' + CSS.escape(el.id)
     : el.dataset.a
-      ? ['a', 'id', 'i', 'v', 'lead'].filter((k) => k in el.dataset).map((k) => `[data-${k}="${CSS.escape(el.dataset[k])}"]`).join('')
+      ? ['a', 'id', 'i', 'v', 'lead']
+          .filter((k) => k in el.dataset)
+          .map((k) => `[data-${k}="${CSS.escape(el.dataset[k])}"]`)
+          .join('')
       : '';
 const draw = () => {
   if (tab === 'settings' && !S.owner) {
@@ -424,9 +504,10 @@ const draw = () => {
   $('nav').innerHTML =
     ['today', 'orders', 'leads', 'onki'].map(item).join('') +
     `<button type="button" id="mo" data-a="more" aria-expanded="false" aria-controls="sub" class="${tab === 'stats' || tab === 'settings' ? 'in' : ''}">${icon('more')}<span>עוד</span></button><div id="sub">${item('stats')}${S.owner ? item('settings') : ''}<div class="foot"><span id="who">${e(S.who)}</span><button type="button" data-a="fresh">${icon('fresh')}<span>רענון</span></button><button type="button" id="out" data-a="out">${icon('out')}<span>יציאה</span></button></div></div>`;
-  $('m').innerHTML = V[card ? 'card' : tab]();
+  $('m').innerHTML = V[tab]();
   if ($('ls')) rows();
   const h = $('m').querySelector('h1');
+  document.body.classList.toggle('wide-page', tab === 'orders');
   h.tabIndex = -1;
   document.title = (card ? h.textContent : TABS[tab]) + ' | ניהול הזמנות';
   /* הציור מחדש מוחק את הסימון של המקלדת, ולכן מחזירים אותו לאותו כפתור או לכותרת */
@@ -587,6 +668,7 @@ const bye = () => {
   isDemo = false;
   tab = 'today';
   card = q = here = '';
+  limit = 40;
   depth = 0;
   history.replaceState(null, '', location.pathname);
   document.title = 'ניהול הזמנות';
@@ -598,6 +680,54 @@ const bye = () => {
   $('lf').reset();
   $('again').onclick();
 };
+/* כפתור המשימה. הטקסט מגיע מהשרת, ולכן פעולה מדויקת מוצעת רק כשגם הטקסט וגם מצב ההזמנה מתאימים. אחרת פותחים את ההזמנה */
+const step = (t, o) => {
+  if (t.act === 'approve') return { label: 'לאשר תשלום', a: 'approve' };
+  if (t.act === 'back') return { label: 'האונקי חזר', a: 'onki', v: 'הוחזר' };
+  if (t.act === 'unit') return { label: 'האונקי תוקן' };
+  if (t.act === 'lead') return { label: 'לעדכן אחרי השיחה' };
+  const n = o && next(o);
+  if (
+    n?.a &&
+    [
+      [/אונקי פנוי/, /נקודה או תאריך/],
+      [/שילמה/, /תזכורת/],
+      [/תמונות/, /תמונות|קובץ מוכן|הקבצים/],
+    ].some(([x, y]) => x.test(t.text) && y.test(n.label))
+  )
+    return n;
+  return { label: 'לפתוח את ההזמנה', a: 'card' };
+};
+/* ---------- מייל מהכרטיס: בוחרים נוסח, עורכים, ופותחים ב-Gmail. המערכת לא שולחת אותו בעצמה ---------- */
+const fill = (s, o) => {
+  const p = S.points.find((p) => p.name === o.spot) || {},
+    num = (k) => {
+      const v = (S.settings || []).find((s) => s[0] === k)?.[1];
+      return /^\d+$/.test(v) ? +v : null;
+    },
+    move = (n) => {
+      const d = new Date(o.day + 'T12:00');
+      d.setDate(d.getDate() + n);
+      return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+    },
+    ph = num('photoDays'),
+    af = num('after');
+  const D = {
+    שם: o.name,
+    תכנית: S.programs[o.key]?.name || o.program,
+    תאריך: il(o.day),
+    סכום: o.sum,
+    'קישור להעלאה': o.personal && o.pay === 'paid' ? o.link : '',
+    'מועד לתמונות': ph === null ? '' : move(-ph) > S.today ? 'עד ' + il(move(-ph)) : 'בהקדם',
+    נקודה: o.spot,
+    'כתובת ושעות': p.info,
+    נציגה: p.rep,
+    'טלפון נציגה': p.phone,
+    'מועד החזרה': af === null ? '' : il(move(af)),
+  };
+  return s.replace(/\{([^}]+)\}/g, (_, k) => D[k] || '[' + k + ']');
+};
+const mailKey = (id, k) => (isDemo ? 'demo:' : '') + 'mail:' + id + ':' + k;
 const A = {
   span: (d) => {
     span = +d.v;
@@ -635,7 +765,18 @@ const A = {
     drop(form.key);
     $('dn').hidden = true;
   },
-  back: () => (depth ? history.back() : go('orders')),
+  back: () => (depth && !side.matches ? history.back() : go('orders')),
+  flt: (d) => {
+    f = d.v;
+    limit = 40;
+    draw();
+  },
+  morerows: () => {
+    const n = limit;
+    limit += 40;
+    rows();
+    $('ls').querySelectorAll('.ord')[n]?.focus({ preventScroll: true });
+  },
   more: () => {
     const o = $('sub').classList.toggle('open');
     $('mo').setAttribute('aria-expanded', o);
@@ -653,8 +794,71 @@ const A = {
       );
     }
     if (t.act === 'lead') return A.lead(t);
-    A.card(t);
+    const s = step(
+      t,
+      S.orders.find((o) => o.id === t.id),
+    );
+    A[s.a]({ id: t.id, v: s.v });
   },
+  mail: (d) => {
+    const o = S.orders.find((o) => o.id === d.id);
+    if (!o.email)
+      return ask('אין מייל בהזמנה', `<p class="w">כדי לכתוב אל ${e(o.name)} צריך להוסיף כתובת ב"עריכה".</p>`, '', {}, 'הבנתי');
+    const first =
+      d.v ||
+      { mail: next(o).v }[next(o).a] ||
+      (o.pay === 'paid' && o.content === 'נשלח' && !o.onki && o.day >= S.today ? 'pickup' : 'free');
+    ask(
+      'מייל אל ' + e(o.name),
+      `<p class="w">אל: <bdi dir="ltr">${e(o.email)}</bdi></p>` +
+        Sel(
+          'tpl',
+          'נוסח',
+          Object.entries(MAILS).map(([k, m]) => [k, m.name]),
+          first,
+        ).replace('<label>', '<label class="w">') +
+        F('subject', 'נושא', fill(MAILS[first].subject, o)).replace('<label>', '<label class="w">') +
+        `<label class="w">תוכן<textarea id="f-body" name="body" rows="9">${e(fill(MAILS[first].body, o) + SIGN)}</textarea></label><p class="w hint">המייל ייפתח ב-Gmail, ושם לוחצים על שליחה. הוא לא נרשם ביומן של ההזמנה.</p>`,
+      '',
+      {},
+      'פתיחה ב-Gmail',
+    );
+    $('df').lastElementChild.insertAdjacentHTML('beforeend', '<button type="button" class="q" data-a="copymail">העתקת הנוסח</button>');
+    form.key = mailKey(o.id, first);
+    restore();
+    /* לכל נוסח טיוטה משלו, כך שמעבר בין נוסחים לא מוחק מה שנכתב */
+    $('f-tpl').onchange = () => {
+      const k = $('f-tpl').value;
+      form.key = mailKey(o.id, k);
+      form.was = null;
+      $('dn').hidden = true;
+      $('f-subject').value = fill(MAILS[k].subject, o);
+      $('f-body').value = fill(MAILS[k].body, o) + SIGN;
+      restore();
+    };
+    form.run = () => {
+      for (const i of [$('f-subject'), $('f-body')])
+        bad(i, (i.value.match(/\[[^\]\n]+\]/g) || []).length ? 'נשאר למלא: ' + i.value.match(/\[[^\]\n]+\]/g).join(', ') : '');
+      const i = $('df').querySelector('[aria-invalid=true]');
+      if (i) return i.focus();
+      const a = document.createElement('a');
+      a.href =
+        'https:/' +
+        '/mail.google.com/mail/?' +
+        new URLSearchParams({ view: 'cm', fs: '1', to: o.email, su: $('f-subject').value, body: $('f-body').value });
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.click();
+      drop(form.key);
+      $('dlg').close();
+      say('המייל מוכן ב-Gmail. הוא יישלח רק אחרי לחיצה על שליחה שם.');
+    };
+  },
+  copymail: () =>
+    navigator.clipboard.writeText($('f-subject').value + '\n\n' + $('f-body').value).then(
+      () => ($('ferr').textContent = 'הנושא והתוכן הועתקו'),
+      () => ($('ferr').textContent = 'לא הצלחנו להעתיק. אפשר לסמן את הטקסט ולהעתיק'),
+    ),
   approve: (d) => {
     const o = S.orders.find((o) => o.id === d.id);
     ask(
@@ -877,15 +1081,12 @@ addEventListener('scroll', () => ($('tip').hidden = true));
 document.addEventListener('input', (x) => {
   if (x.target.id === 'find') {
     q = x.target.value;
-    rows();
-  }
-  if (x.target.id === 'flt') {
-    f = x.target.value;
+    limit = 40;
     rows();
   }
 });
 document.addEventListener('input', (x) => {
-  if (x.target.closest('#df') && form?.was) {
+  if (x.target.closest('#df') && form?.was && x.target.id !== 'f-tpl') {
     keep();
     if (x.target.id && $('e-' + x.target.id)) bad(x.target, '');
   }
@@ -920,6 +1121,7 @@ document.addEventListener('submit', async (x) => {
   );
   if (t.id === 'sf') return check(t, 'settings') && act('settings', d, 'ההגדרות נשמרו');
   if (t.id === 'df') {
+    if (form.run) return form.run();
     if (!form.a) return $('dlg').close();
     $('ferr').textContent = '';
     $('cl').hidden = true;
