@@ -265,7 +265,7 @@ let old;try{old=JSON.parse(sessionStorage.getItem('order'))}catch{}
 if(old){const{f,...x}=old;Object.assign(o,x);FIELDS.forEach((i,j)=>$(i).value=f[j]||'');if(o.step>2)o.step=2}
 paint();
 // הנקודות מנוהלות במערכת. אם אין תשובה, נשארת הרשימה שבדף
-if(SEND)post({type:'spots'}).then(a=>{if(a.status!=='ok'||!a.spots?.length)return;showSpots(a.spots);if(!a.spots.includes(o.spot))o.spot='';paint()}).catch(()=>{});
+if(SEND)post({type:'spots'}).then(a=>{if(a.status!=='ok')return;/* מחירים ממערכת הניהול. בלי תשובה תקינה נשאר PRICE */if(a.prices)for(const k in PRICE)if(Number.isInteger(a.prices[k])&&a.prices[k]>0)PRICE[k]=a.prices[k];if(!a.spots?.length)return paint();showSpots(a.spots);if(!a.spots.includes(o.spot))o.spot='';paint()}).catch(()=>{});
 // 20 בשבט 5787 -> כ׳ בשבט תשפ״ז
 const hebNum=s=>s.replace(/\d+/g,n=>{const x=n%1000,y=x%100,r='ת'.repeat(x/400)+['','ק','ר','ש'][Math.floor(x%400/100)]+({15:'טו',16:'טז'}[y]||('-יכלמנסעפצ'[Math.floor(y/10)]+'-אבגדהוזחט'[y%10]).replace(/-/g,''));return r.length>1?r.slice(0,-1)+'״'+r.slice(-1):r+'׳'});
 const seen=new IntersectionObserver(([e])=>document.querySelector('.bar').hidden=e.isIntersecting);seen.observe($('wiz'));

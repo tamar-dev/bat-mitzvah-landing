@@ -148,6 +148,8 @@ const demo = (() => {
     ['photoDays', '10', 'כמה ימים לפני האירוע צריך את התמונות'],
     ['remind', 'כן', 'תזכורות אוטומטיות ללקוחות'],
     ['digest', 'כן', 'מייל בוקר, רק כשיש חריגים'],
+    ...Object.keys(programs).map((k) => ['price_' + k, String(programs[k].price), 'מחיר: ' + programs[k].name]),
+    ['mails', '', 'נוסחי המיילים'],
   ];
   const get = (id) => orders.find((o) => o.id === id),
     note = (id, t) => log.push([Date.now(), 'הדגמה', id, t]),
@@ -232,6 +234,7 @@ const demo = (() => {
     settings: (d) =>
       settings.forEach((s) => {
         if (s[0] in d) s[1] = d[s[0]];
+        if (s[0].startsWith('price_')) programs[s[0].slice(6)].price = +s[1];
       }),
   };
   const tasks = () => {

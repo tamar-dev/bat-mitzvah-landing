@@ -330,6 +330,29 @@ const usbIssues = () => {
     );
   return L.sort((a, b) => b[0] - a[0]);
 };
+/* לחיצה על מספר במסך הנתונים: סינון זמני, שמופיע כמו כל סינון ונעלם כשבוחרים אחר */
+const picked = (v) => {
+  const d = new Date(S.today + 'T12:00'),
+    from = new Date(d.getFullYear(), d.getMonth() - span + 1, 1).getTime(),
+    paid = (o) => o.pay === 'paid' && (o.paidAt || o.at) >= from,
+    x = v.slice(2),
+    last = `, ${span} חודשים`;
+  if (v === 'wait') return ['ממתין לתשלום', (o) => (o.pay === 'waiting' || o.pay === 'reported') && o.day >= S.today];
+  if (v === 'won') return ['הזמינו' + last, (l) => l.at >= from && !!l.order];
+  if (v[0] === 'm') {
+    const [y, m] = x.split('-').map(Number);
+    return [
+      'שולמו ב' + new Date(y, m, 1).toLocaleDateString('he-IL', { month: 'long', year: 'numeric' }),
+      (o) => {
+        const d = new Date(o.paidAt || o.at);
+        return o.pay === 'paid' && d.getFullYear() === y && d.getMonth() === m;
+      },
+    ];
+  }
+  if (v.startsWith('p:')) return [S.programs[x].name + last, (o) => paid(o) && o.key.replace('2', '') === x];
+  if (v.startsWith('s:')) return [x + last, (o) => paid(o) && (o.from || 'לא צוין') === x];
+  return ['שולמו' + last, paid];
+};
 let span = 6,
   meas = 's';
 const V = {
@@ -402,18 +425,25 @@ const V = {
       cur = M[span - 1],
       prev = M[span - 2],
       diff = val(cur) - val(prev);
-    const bars = (L, f) => {
+    const rowsOf = (L, f) => {
       const m = Math.max(1, ...L.map((x) => x[1]));
       return L.map(
-        ([n, v, h, tip]) =>
-          `<div class="br"><div class="nm">${h || ''}<span>${e(n)}</span></div><div class="bx" tabindex="0" data-tip="${e(tip || f(v))}" data-l="${e(n)}"><i style="width:${(v / m) * 78}%"></i><b>${f(v)}</b></div></div>`,
+        ([n, v, h, tip, to]) =>
+          `<div class="br"><div class="nm">${h || ''}<span>${e(n)}</span></div><button class="bx" ${v ? `data-a="pick" data-v="${e(to)}"` : 'disabled'} data-tip="${e(tip || f(v))}" data-l="${e(n)}" aria-label="${e(n)}: ${e(tip || f(v))}"><i style="width:${(v / m) * 78}%"></i><b>${f(v)}</b></button></div>`,
       ).join('');
     };
     const pr = ['keter', 'shia', 'zehut']
+      .filter((k) => S.programs[k])
       .map((k) => {
         const L = P.filter((o) => o.key.replace('2', '') === k),
           x = L.filter((o) => o.personal).length;
-        return [S.programs[k].name, L.length, pic(k, 'k'), L.length + ' הזמנות' + (x ? ', מהן ' + x + ' עם תוספת אישית' : '')];
+        return [
+          S.programs[k].name,
+          L.length,
+          pic(k, 'k'),
+          L.length + ' הזמנות' + (x ? ', מהן ' + x + ' עם תוספת אישית' : ''),
+          'p:' + k,
+        ];
       })
       .sort((a, b) => b[1] - a[1]);
     const F = {};
@@ -423,7 +453,8 @@ const V = {
     });
     const src = Object.entries(F)
       .sort((a, b) => (a[0] === 'לא צוין') - (b[0] === 'לא צוין') || b[1] - a[1])
-      .slice(0, 6);
+      .slice(0, 6)
+      .map(([n, v]) => [n, v, '', v + ' הזמנות', 's:' + n]);
     const Ld = S.leads.filter((l) => l.at >= from),
       won = Ld.filter((l) => l.order).length,
       open = S.orders.filter((o) => (o.pay === 'waiting' || o.pay === 'reported') && o.day >= S.today),
@@ -445,7 +476,24 @@ const V = {
       })
       .filter((x) => x[1]);
     return `<h1>נתונים</h1><div class="seg" role="group" aria-label="תקופה">${[3, 6, 12].map((n) => `<button data-a="span" data-v="${n}" aria-pressed="${n === span}">${n} חודשים</button>`).join('')}</div>
-<div class="kps">${S.owner ? `<div class="kp"><b>${$$(P.reduce((a, o) => a + o.sum, 0))}</b><small>הכנסות בתקופה</small></div>` : ''}<div class="kp"><b>${P.length}</b><small>הזמנות ששולמו</small></div><div class="kp"><b>${S.owner ? $$(open.reduce((a, o) => a + o.sum, 0)) : open.length}</b><small>ממתין לתשלום</small></div><div class="kp"><b>${Ld.length ? Math.round((won / Ld.length) * 100) + '%' : 'אין עדיין'}</b><small>פניות שהזמינו${Ld.length ? ` (${won} מתוך ${Ld.length})` : ''}</small></div>${al ? `<div class="kp"><b>${Math.round((au / al) * 100)}%</b><small>מהפעולות נעשו לבד</small></div>` : ''}</div>
+<p class="hint">לחיצה על מספר פותחת את הרשימה שמאחוריו.</p><div class="kps">${[
+      S.owner && [$$(P.reduce((a, o) => a + o.sum, 0)), 'הכנסות בתקופה', P.length && 'paid'],
+      [P.length, 'הזמנות ששולמו', P.length && 'paid'],
+      [S.owner ? $$(open.reduce((a, o) => a + o.sum, 0)) : open.length, 'ממתין לתשלום', open.length && 'wait'],
+      [
+        Ld.length ? Math.round((won / Ld.length) * 100) + '%' : 'אין עדיין',
+        'פניות שהזמינו' + (Ld.length ? ` (${won} מתוך ${Ld.length})` : ''),
+        won && 'won',
+      ],
+      al && [Math.round((au / al) * 100) + '%', 'מהפעולות נעשו לבד', ''],
+    ]
+      .filter(Boolean)
+      .map(([v, n, to]) =>
+        to
+          ? `<button class="kp" data-a="pick" data-v="${to}"><b>${v}</b><small>${n}</small></button>`
+          : `<div class="kp"><b>${v}</b><small>${n}</small></div>`,
+      )
+      .join('')}</div>
 <div class="panel"><h2>${cash ? 'הכנסות' : 'הזמנות ששולמו'} לפי חודש</h2><p>${P.length ? `החודש החזק: ${best.full}, ${fmt(val(best))}. החודש עד עכשיו: ${fmt(val(cur))}${prev ? `, לעומת ${fmt(val(prev))} בכל החודש הקודם` : ''}.` : 'עוד אין תשלומים בתקופה הזו.'}</p>${
       S.owner
         ? `<div class="seg" role="group" aria-label="מה להציג">${[
@@ -456,16 +504,16 @@ const V = {
             .join('')}</div>`
         : ''
     }
-<div class="cols" style="--n:${span}">${M.map((x) => `<button data-l="${x.full}" data-tip="${S.owner ? $$(x.s) + ', ' : ''}${x.n} הזמנות" aria-label="${x.full}: ${fmt(val(x))}">${val(x) && (x === best || x === cur || span < 12) ? `<span class="${x === best || x === cur ? '' : 'sm'}">${fmt(val(x))}</span>` : ''}<i style="height:${(val(x) / top) * 84}%"></i></button>`).join('')}</div><div class="mon" style="--n:${span}">${M.map((x) => `<span>${x.name}</span>`).join('')}</div>
+<div class="cols" style="--n:${span}">${M.map((x) => `<button ${x.n ? `data-a="pick" data-v="m:${x.y}-${x.m}"` : ''} data-l="${x.full}" data-tip="${S.owner ? $$(x.s) + ', ' : ''}${x.n} הזמנות" aria-label="${x.full}: ${fmt(val(x))}">${val(x) && (x === best || x === cur || span < 12) ? `<span class="${x === best || x === cur ? '' : 'sm'}">${fmt(val(x))}</span>` : ''}<i style="height:${(val(x) / top) * 84}%"></i></button>`).join('')}</div><div class="mon" style="--n:${span}">${M.map((x) => `<span>${x.name}</span>`).join('')}</div>
 <details><summary>הנתונים בטבלה</summary><table><thead><tr><th>חודש</th><th>הזמנות</th>${S.owner ? '<th>הכנסות</th>' : ''}</tr></thead><tbody>${M.map((x) => `<tr><td>${x.full}</td><td>${x.n}</td>${S.owner ? `<td>${$$(x.s)}</td>` : ''}</tr>`).join('')}</tbody></table></details></div>
-<div class="duo"><div class="panel"><h2>איזו תכנית הכי אהובה?</h2><p>הזמנות ששולמו בתקופה</p>${bars(pr, String)}</div><div class="panel"><h2>איך מגיעות אלינו?</h2><p>לפי מה שהלקוחות סימנו בהזמנה</p>${src.length ? bars(src, String) : '<p>עוד אין נתונים.</p>'}</div>
-<div class="panel"><h2>כמה אונקים תפוסים?</h2><p>אצל לקוחות, או משובצים לשבועיים הקרובים</p>${pt.map(([n, a, b]) => `<div class="br"><span>${e(n)}</span><div class="bx" tabindex="0" data-l="${e(n)}" data-tip="${b} תפוסים, ${a - b} פנויים"><div class="mt"><i style="width:${(b / a) * 100}%"></i></div><b>${b} מתוך ${a}</b></div></div>`).join('') || '<p>עוד לא הוגדרו אונקים.</p>'}</div></div>`;
+<div class="duo"><div class="panel"><h2>איזו תכנית הכי אהובה?</h2><p>הזמנות ששולמו בתקופה</p>${rowsOf(pr, String)}</div><div class="panel"><h2>איך מגיעות אלינו?</h2><p>לפי מה שהלקוחות סימנו בהזמנה</p>${src.length ? rowsOf(src, String) : '<p>עוד אין נתונים.</p>'}</div>
+<div class="panel"><h2>כמה אונקים תפוסים?</h2><p>אצל לקוחות, או משובצים לשבועיים הקרובים</p>${pt.map(([n, a, b]) => `<div class="br"><span>${e(n)}</span><a class="bx" href="#onki" target="_self" data-l="${e(n)}" data-tip="${b} תפוסים, ${a - b} פנויים" aria-label="${e(n)}: ${b} תפוסים מתוך ${a}"><span class="mt"><i style="width:${(b / a) * 100}%"></i></span><b>${b} מתוך ${a}</b></a></div>`).join('') || '<p>עוד לא הוגדרו אונקים.</p>'}</div></div>`;
   },
   orders() {
     const chips = Object.entries(FILTERS)
       .map(
         ([k, [n, test]]) =>
-          `<button data-a="flt" data-v="${k}" aria-pressed="${k === f}">${n} <small>${S.orders.filter(test).length}</small></button>`,
+          `<button data-a="flt" data-v="${k}" aria-pressed="${k === f}">${e(n)} <small>${S.orders.filter(test).length}</small></button>`,
       )
       .join('');
     return `<div class="split ${card ? 'on' : ''}"><section class="pick"><div class="head"><${card ? 'h2' : 'h1'} class="t">הזמנות</${card ? 'h2' : 'h1'}><button data-a="new">הזמנה חדשה</button></div><div class="bar"><input id="find" type="search" aria-label="חיפוש" placeholder="שם, טלפון, מייל, עיר או תכנית" value="${e(q)}"></div><div class="seg" role="group" aria-label="סינון">${chips}</div><div id="ls"></div></section>${card ? `<section class="one" aria-label="כרטיס הזמנה">${V.card()}</section>` : ''}</div>`;
@@ -577,7 +625,60 @@ ${o.pay === 'cancelled' ? '' : T('תשלום', ['ממתין', 'לאימות', '�
       .join('')}</div>`;
   },
   settings() {
-    return `<h1>הגדרות</h1><p class="note">${S.test ? '<b>מצב ניסיון:</b> התשלום מדומה, והמיילים מסומנים [ניסיון].' : S.sumit ? 'SUMIT מחובר: תשלומי אשראי מאומתים לבד.' : 'SUMIT עוד לא מחובר: מאשרים תשלומים ידנית.'}</p><form id="sf" class="g">${S.settings.map(([k, v, h]) => `<label class="w">${e(h)}${/^(כן|לא)$/.test(v) ? `<select id="s-${k}" name="${k}"><option${v === 'כן' ? ' selected' : ''}>כן</option><option${v === 'לא' ? ' selected' : ''}>לא</option></select>` : `<input id="s-${k}" name="${k}" value="${e(v)}">`}</label>`).join('')}<div class="w"><button>שמירה</button></div></form>`;
+    const has = (k) => S.settings.some((s) => s[0] === k),
+      val = (k) => sd[k] ?? S.settings.find((s) => s[0] === k)[1],
+      known = /^(users|mails|before|after|photoDays|remind|digest|price_.*)$/,
+      yes = (v) => /^(כן|לא)$/.test(v),
+      field = ([k, v, h]) =>
+        yes(v)
+          ? `<label class="chk"><input type="checkbox" id="s-${k}" name="${k}" ${val(k) === 'כן' ? 'checked' : ''}> ${e(h)}</label>`
+          : /^(before|after|photoDays)$/.test(k)
+            ? `<label class="st"><span>${e(h)}</span><input id="s-${k}" name="${k}" inputmode="numeric" value="${e(val(k))}"></label>`
+            : `<label>${e(h)}<input id="s-${k}" name="${k}" value="${e(val(k))}"></label>`,
+      group = (n, L, p) =>
+        L.length ? `<div class="panel"><h2>${n}</h2>${p ? `<p>${p}</p>` : ''}${L.map(field).join('')}</div>` : '',
+      at = (...K) => S.settings.filter((s) => K.includes(s[0])),
+      can = progs().some(([k]) => has('price_' + k)),
+      U = users();
+    return `<h1>הגדרות</h1><div class="sets"><form id="sf">${group('זמנים', at('before', 'after', 'photoDays'))}${group('אוטומציה', at('remind', 'digest'))}<div class="panel"><h2>מחירים</h2><p>${
+      can
+        ? 'מחיר חדש יופיע גם בדף הציבורי. הזמנות קיימות נשארות במחיר שלהן.'
+        : 'לצפייה בלבד. אלה המחירים שהמערכת מציעה בהזמנה חדשה.'
+    }</p>${progs()
+      .map(([k, n]) =>
+        has('price_' + k)
+          ? `<label class="st"><span>${e(n)}, ₪</span><input id="s-price_${k}" name="price_${k}" inputmode="numeric" value="${e(val('price_' + k))}"></label>`
+          : `<div class="st"><span>${e(n)}</span><b>${e(S.programs[k].price)} ₪</b></div>`,
+      )
+      .join('')}</div>${group(
+      'הגדרות נוספות',
+      S.settings.filter((s) => !known.test(s[0])),
+    )}<div id="sv" class="save" role="status" ${Object.keys(sd).length ? '' : 'hidden'}><span>יש שינויים שלא נשמרו</span><button>שמירה</button><button type="button" class="q" data-a="unset">ביטול השינויים</button></div></form><div>${
+      has('users')
+        ? `<div class="panel"><h2>מי נכנסת למערכת</h2><p>מי שברשימה רואה את כל ההזמנות. לא מוסיפים כאן נציגות: להן יש קישור אישי במסך האונקים.</p><ul class="us">${
+            U.map(
+              (u) =>
+                `<li><bdi dir="ltr">${e(u)}</bdi><button class="q" data-a="deluser" data-v="${e(u)}" aria-label="הסרת ${e(u)}">הסרה</button></li>`,
+            ).join('') || '<li>עוד אין מורשות ברשימה.</li>'
+          }</ul><button class="q" data-a="adduser">הוספת מורשית</button></div>`
+        : ''
+    }${
+      has('mails')
+        ? `<div class="panel"><h2>נוסחי המיילים</h2><p>הנוסחים שמופיעים בכפתור "מייל". אפשר לשנות כל מייל גם לפני השליחה.</p><ul class="us">${Object.entries(
+            TEXTS,
+          )
+            .flatMap(([g, T]) =>
+              Object.entries(T)
+                .filter(([k]) => k !== 'free')
+                .map(([k, m]) => [g + '.' + k, m.name]),
+            )
+            .map(
+              ([k, n]) =>
+                `<li><span>${e(n)}${saved()[k] ? ' <small class="hint">נערך</small>' : ''}</span><button class="q" data-a="text" data-v="${k}" aria-label="עריכת ${e(n)}">עריכה</button></li>`,
+            )
+            .join('')}</ul></div>`
+        : ''
+    }<div class="panel"><h2>תשלומים</h2><p>${S.sumit ? 'SUMIT מחובר: תשלומי אשראי מאומתים לבד.' : 'SUMIT עוד לא מחובר: מאשרים תשלומים ידנית.'}</p></div></div></div>`;
   },
 };
 const digits = (s) =>
@@ -703,7 +804,12 @@ const draw = () => {
   $('nav').innerHTML =
     ['today', 'orders', 'leads', 'onki'].map(item).join('') +
     `<button type="button" id="mo" data-a="more" aria-expanded="false" aria-controls="sub" class="${tab === 'stats' || tab === 'settings' ? 'in' : ''}">${icon('more')}<span>עוד</span></button><div id="sub">${item('stats')}${S.owner ? item('settings') : ''}<div class="foot"><span id="who">${e(whoText())}</span><button type="button" data-a="fresh">${icon('fresh')}<span>רענון</span></button><button type="button" id="out" data-a="out">${icon('out')}<span>יציאה</span></button></div></div>`;
-  $('m').innerHTML = V[tab]();
+  $('m').innerHTML =
+    (isDemo
+      ? '<p class="strip">הדגמה: הנתונים בדויים, ושום דבר לא נשלח.</p>'
+      : S.test
+        ? '<p class="strip"><b>מצב ניסיון.</b> התשלום מדומה. המיילים נשלחים באמת, ומסומנים [ניסיון].</p>'
+        : '') + V[tab]();
   if ($('ls')) rows();
   if ($('ll')) leadRows();
   const h = $('m').querySelector('h1');
@@ -809,12 +915,11 @@ const check = (t, a) => {
     if (c && !(Number.isInteger(+c.value) && +c.value >= 1 && +c.value <= 20)) no(c, 'מספר בין 1 ל-20');
   }
   if (a === 'settings') {
-    const u = g('users');
-    if (u && u.value.split(',').some((x) => x.trim() && !okMail(x))) no(u, 'אחת הכתובות לא תקינה. מפרידים בפסיק');
     ['before', 'after', 'photoDays'].forEach((k) => {
       const i = g(k);
       if (i && !/^\d+$/.test(i.value.trim())) no(i, 'צריך מספר ימים');
     });
+    t.querySelectorAll('[name^=price_]').forEach((i) => /^[1-9]\d{0,4}$/.test(i.value.trim()) || no(i, 'צריך מחיר בשקלים שלמים'));
   } else
     ['phone', 'phone2', 'email'].forEach((k) => {
       const i = g(k);
@@ -876,6 +981,9 @@ const bye = () => {
   history.replaceState(null, '', location.pathname);
   document.title = 'ניהול הזמנות';
   f = 'open';
+  delete FILTERS.pick;
+  delete STAGES.pick;
+  sd = {};
   lf = lq = '';
   llimit = 40;
   page = 0;
@@ -923,6 +1031,46 @@ const orderVars = (o) => {
     'טלפון נציגה': p.phone,
     'מועד החזרה': af === null ? '' : il(plus(o.day, af)),
   };
+};
+/* ---------- הגדרות: sd הם שינויים שעוד לא נשמרו. נשארים גם אחרי מעבר למסך אחר ---------- */
+let sd = {};
+const setting = (k) => S.settings?.find((s) => s[0] === k)?.[1] ?? '',
+  users = () =>
+    setting('users')
+      .split(',')
+      .map((u) => u.trim())
+      .filter(Boolean),
+  /* השרת מקבל תמיד את כל ההגדרות, עם מה שהשתנה */
+  all = (x) => ({ ...Object.fromEntries(S.settings.map(([k, v]) => [k, v])), ...x });
+/* נוסחים שנערכו נשמרים בהגדרה אחת, mails, כ-JSON: {"order.pay":{"subject":"","body":""}} */
+const TEXTS = { order: MAILS, lead: LEAD_MAILS, rep: REP_MAILS },
+  VARS = {
+    order: [
+      'שם',
+      'תכנית',
+      'תאריך',
+      'סכום',
+      'קישור להעלאה',
+      'מועד לתמונות',
+      'נקודה',
+      'כתובת ושעות',
+      'נציגה',
+      'טלפון נציגה',
+      'מועד החזרה',
+    ],
+    lead: ['שם', 'תכנית', 'קישור לדף'],
+    rep: ['נציגה', 'נקודה', 'קישור'],
+  };
+const saved = () => {
+  try {
+    return JSON.parse(setting('mails') || '{}') || {};
+  } catch (x) {
+    return {};
+  }
+};
+const texts = (g) => {
+  const D = saved();
+  return Object.fromEntries(Object.entries(TEXTS[g]).map(([k, m]) => [k, { ...m, ...D[g + '.' + k] }]));
 };
 const mailKey = (id, k) => (isDemo ? 'demo:' : '') + 'mail:' + id + ':' + k;
 const compose = ({ to, name, id, T, first, D, hint }) => {
@@ -1015,11 +1163,111 @@ const A = {
   },
   back: () => (depth && !side.matches ? history.back() : go('orders')),
   flt: (d) => {
+    if (d.v !== 'pick') delete FILTERS.pick;
     f = d.v;
     limit = 40;
     draw();
   },
+  pick: (d) => {
+    const p = picked(d.v);
+    q = lq = '';
+    if (d.v === 'won') {
+      STAGES.pick = [...p, 'אין פניות ברשימה הזו', ''];
+      lf = 'pick';
+      llimit = 40;
+      return go('leads');
+    }
+    FILTERS.pick = p;
+    f = 'pick';
+    limit = 40;
+    go('orders');
+  },
+  unset: () => {
+    sd = {};
+    draw();
+  },
+  adduser: () => {
+    ask(
+      'הוספת מורשית',
+      F('newuser', 'כתובת מייל', '', 'email').replace('<label>', '<label class="w">') +
+        '<p class="w hint">תוכל להיכנס עם קוד שנשלח למייל, ולראות את כל ההזמנות.</p>',
+      'settings',
+      {},
+      'הוספה',
+      '',
+      'adduser',
+    );
+    form.run = async () => {
+      const i = $('f-newuser'),
+        u = i.value.trim().toLowerCase(),
+        no = !okMail(u) ? 'כתובת המייל לא תקינה' : users().some((x) => x.toLowerCase() === u) ? 'הכתובת כבר ברשימה' : '';
+      bad(i, no);
+      if (no) return i.focus();
+      const k = form.key;
+      if (await act('settings', all({ users: [...users(), u].join(', ') }), u + ' נוספה')) drop(k);
+    };
+  },
+  deluser: (d) => {
+    ask(
+      'להסיר את הגישה?',
+      `<p class="w"><bdi dir="ltr">${e(d.v)}</bdi> לא תוכל להיכנס שוב עם קוד חדש.${d.v.toLowerCase() === String(S.who).toLowerCase() ? ' <b>זו הכתובת שאיתה נכנסת עכשיו.</b>' : ''}</p><p class="w hint">אם היא מחוברת כרגע, ייתכן שתישאר מחוברת במכשיר שלה עד שתצא.</p>`,
+      'settings',
+      all({
+        users: users()
+          .filter((u) => u !== d.v)
+          .join(', '),
+      }),
+      'כן, להסיר',
+      'הגישה הוסרה',
+      'deluser',
+    );
+  },
+  text: (d) => {
+    const [g, k] = d.v.split('.'),
+      m = texts(g)[k],
+      o = TEXTS[g][k];
+    ask(
+      'נוסח: ' + e(m.name),
+      F('subject', 'נושא', m.subject).replace('<label>', '<label class="w">') +
+        `<label class="w">תוכן, בלי החתימה<textarea id="f-body" name="body" rows="10">${e(m.body)}</textarea></label><div class="w"><span class="hint">פרטים שמתמלאים לבד. לחיצה מוסיפה לתוכן:</span><div class="acts qk">${VARS[g].map((v) => `<button type="button" class="q" data-a="ins" data-v="${v}">${v}</button>`).join('')}</div></div>`,
+      'settings',
+      {},
+      '',
+      '',
+      'text.' + d.v,
+    );
+    $('df').lastElementChild.insertAdjacentHTML(
+      'beforeend',
+      '<button type="button" class="q" data-a="orig">הנוסח המקורי</button>',
+    );
+    form.orig = o;
+    form.run = async () => {
+      const s = $('f-subject'),
+        b = $('f-body');
+      bad(s, s.value.trim() ? '' : 'חסר נושא');
+      bad(b, b.value.trim() ? '' : 'חסר תוכן');
+      const i = $('df').querySelector('[aria-invalid=true]');
+      if (i) return i.focus();
+      const D = saved(),
+        key = form.key;
+      if (s.value === o.subject && b.value === o.body) delete D[d.v];
+      else D[d.v] = { subject: s.value, body: b.value };
+      if (await act('settings', all({ mails: JSON.stringify(D) }), 'הנוסח נשמר')) drop(key);
+    };
+  },
+  ins: (d) => {
+    const b = $('f-body');
+    b.setRangeText('{' + d.v + '}', b.selectionStart, b.selectionEnd, 'end');
+    b.focus();
+    b.dispatchEvent(new Event('input', { bubbles: true }));
+  },
+  orig: () => {
+    $('f-subject').value = form.orig.subject;
+    $('f-body').value = form.orig.body;
+    $('f-body').dispatchEvent(new Event('input', { bubbles: true }));
+  },
   lflt: (d) => {
+    if (d.v !== 'pick') delete STAGES.pick;
     lf = d.v;
     llimit = 40;
     draw();
@@ -1079,14 +1327,23 @@ const A = {
       d.v ||
       { mail: next(o).v }[next(o).a] ||
       (o.pay === 'paid' && o.content === 'נשלח' && !o.onki && o.day >= S.today ? 'pickup' : 'free');
-    compose({ to: o.email, name: o.name, id: o.id, T: MAILS, first, D: orderVars(o), hint: 'הוא לא נרשם ביומן של ההזמנה.' });
+    compose({
+      to: o.email,
+      name: o.name,
+      id: o.id,
+      T: texts('order'),
+      first,
+      D: orderVars(o),
+      hint: 'הוא לא נרשם ביומן של ההזמנה.',
+    });
   },
   leadmail: (d) => {
     const l = S.leads.find((l) => l.id === d.id);
     /* בלי שם, הפתיחה היא "שלום," */
-    const T = l.name
-      ? LEAD_MAILS
-      : Object.fromEntries(Object.entries(LEAD_MAILS).map(([k, m]) => [k, { ...m, body: m.body.replace(' {שם},', ',') }]));
+    const base = texts('lead'),
+      T = l.name
+        ? base
+        : Object.fromEntries(Object.entries(base).map(([k, m]) => [k, { ...m, body: m.body.replace(' {שם},', ',') }]));
     compose({
       to: l.email,
       name: l.name || l.email,
@@ -1103,7 +1360,7 @@ const A = {
       to: p.email,
       name: p.rep,
       id: p.id,
-      T: REP_MAILS,
+      T: texts('rep'),
       first: 'link',
       D: { נציגה: p.rep, נקודה: p.name, קישור: p.link },
       hint: '',
@@ -1345,6 +1602,14 @@ const tip = (x) => {
 ['pointermove', 'focusin'].forEach((k) => document.addEventListener(k, tip));
 addEventListener('scroll', () => ($('tip').hidden = true));
 document.addEventListener('input', (x) => {
+  if (x.target.closest('#sf') && x.target.name) {
+    const i = x.target,
+      v = i.type === 'checkbox' ? (i.checked ? 'כן' : 'לא') : i.value;
+    if (v === String(setting(i.name))) delete sd[i.name];
+    else sd[i.name] = v;
+    $('sv').hidden = !Object.keys(sd).length;
+    if ($('e-' + i.id)) bad(i, '');
+  }
   if (x.target.id === 'lfind') {
     lq = x.target.value;
     llimit = 40;
@@ -1390,7 +1655,28 @@ document.addEventListener('submit', async (x) => {
               ? i.value.trim()
               : i.value),
   );
-  if (t.id === 'sf') return check(t, 'settings') && act('settings', d, 'ההגדרות נשמרו');
+  if (t.id === 'sf') {
+    if (!check(t, 'settings')) return;
+    const x = Object.fromEntries(Object.entries(sd).map(([k, v]) => [k, v.trim()])),
+      P = Object.keys(x).filter((k) => k.startsWith('price_') && x[k] !== String(setting(k)));
+    if (!P.length) {
+      if (await act('settings', all(x), 'ההגדרות נשמרו')) A.unset();
+      return;
+    }
+    ask(
+      'לשנות את המחיר?',
+      `<ul class="w">${P.map((k) => `<li>${e(S.programs[k.slice(6)]?.name)}: ${e(setting(k))} ₪, ומעכשיו <b>${e(x[k])} ₪</b></li>`).join('')}</ul><p class="w">המחיר יתעדכן גם בדף הציבורי, להזמנות חדשות בלבד.</p>`,
+      'settings',
+      {},
+      'כן, לשנות',
+      '',
+      'prices',
+    );
+    form.run = async () => {
+      if (await act('settings', all(x), 'ההגדרות נשמרו')) A.unset();
+    };
+    return;
+  }
   if (t.id === 'df') {
     if (form.run) return form.run();
     if (!form.a) return $('dlg').close();

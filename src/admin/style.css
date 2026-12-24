@@ -75,7 +75,16 @@ label { display: block; font-weight: 500; }
 .chk { display: flex; gap: var(--s1); align-items: center; min-height: 44px; }
 .g { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px var(--s2); }
 .g .w { grid-column: 1/-1; }
-#sf { max-width: 640px; }
+.sets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 0 var(--s2); align-items: start; }
+.st { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 0 var(--s2); align-items: center; min-height: 44px; margin-bottom: var(--s1); font-weight: 400; }
+.st b { font-weight: 600; }
+.st .fe { grid-column: 1/-1; }
+.us { list-style: none; margin: 0 0 12px; padding: 0; }
+.us li { display: flex; justify-content: space-between; align-items: center; gap: var(--s2); padding: 6px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.us button { flex: none; }
+.save { position: sticky; bottom: 16px; z-index: 2; display: flex; flex-wrap: wrap; gap: var(--s1) var(--s2); align-items: center; background: var(--surface); border: 1px solid var(--blue); border-radius: var(--r-big); padding: 12px var(--s2); box-shadow: 0 6px 20px #1c233322; }
+.save span { flex: 1 1 150px; font-weight: 500; }
+.strip { background: var(--amber-pale); border-radius: var(--r); padding: 6px 14px; margin: -12px 0 var(--s2); font-size: var(--small); }
 .bar { display: flex; flex-wrap: wrap; gap: var(--s1); margin-bottom: var(--s2); }
 .bar input { flex: 1 1 260px; }
 .bar select { flex: 0 1 220px; }
@@ -262,6 +271,12 @@ dialog details .g { padding-top: 6px; }
 .key span:first-child { margin-inline-start: 0; }
 
 /* ---------- נתונים ---------- */
+.kps { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; margin-bottom: var(--s2); }
+.kp { display: block; padding: 14px var(--s2); text-align: start; color: var(--ink); }
+.kp b { display: block; font-size: 24px; font-weight: 600; line-height: 1.25; }
+.kp small { color: var(--soft); font-size: var(--small); font-weight: 400; }
+button.kp { background: var(--surface); border-color: var(--line); border-radius: var(--r-big); }
+button.kp:hover { background: var(--blue-pale); border-color: var(--blue); }
 .panel { padding: 20px 22px; margin-bottom: var(--s2); }
 .panel h2 { margin: 0 0 2px; }
 .panel > p { margin: 0 0 14px; color: var(--soft); }
@@ -269,12 +284,14 @@ dialog details .g { padding-top: 6px; }
 .duo .panel { margin: 0; }
 .cols { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); height: 230px; border-bottom: 1px solid var(--edge); }
 .cols button { all: unset; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; cursor: default; height: 100%; }
+.cols [data-a] { cursor: pointer; }
 .cols button:hover, .cols button:focus-visible { background: var(--blue-pale); }
 .cols i { width: min(24px, 72%); border-radius: 4px 4px 0 0; background: var(--blue); }
 .cols span { font-size: var(--small); font-weight: 500; white-space: nowrap; }
 .mon { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); text-align: center; font-size: var(--small); color: var(--soft); padding-top: 6px; }
 .br { display: grid; grid-template-columns: minmax(0, 150px) minmax(0, 1fr); gap: 4px 14px; align-items: center; padding: 7px 0; }
-.br .bx { display: flex; align-items: center; gap: var(--s1); }
+.br .bx { display: flex; align-items: center; justify-content: flex-start; gap: var(--s1); width: 100%; background: none; border: 0; border-radius: 6px; padding: 0; color: var(--ink); text-decoration: none; min-height: 44px; opacity: 1; }
+.br button.bx:enabled:hover, .br a.bx:hover { background: var(--blue-pale); }
 .br i { height: 18px; border-radius: 4px 0 0 4px; background: var(--blue); min-width: 2px; }
 .br .im.k { width: 52px; height: 39px; }
 .br .nm { display: flex; gap: 10px; align-items: center; }
@@ -314,6 +331,7 @@ summary { cursor: pointer; min-height: 44px; padding: 10px 0; color: var(--blue)
   .cols .sm { display: none; }
   .task button { grid-column: 2; justify-self: start; }
   .kps { grid-template-columns: 1fr 1fr; }
+  .save { bottom: 90px; }
   .ld, .iss { grid-template-columns: minmax(0, 1fr); }
   .iss button { justify-self: start; }
   .bu { grid-template-columns: 116px minmax(0, 1fr); }
