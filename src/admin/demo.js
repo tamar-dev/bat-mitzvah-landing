@@ -190,6 +190,7 @@ const demo = (() => {
       note(d.id, d.value ? 'אונקי: ' + d.value : 'סימון האונקי בוטל');
     },
     rep: (d) => note(d.id, 'נשלח מייל לנציגה'),
+    mail: (d) => note(d.kind === 'order' ? d.id : '', 'נשלח מייל: ' + d.subject),
     cancel: (d) => {
       if (!d.reason.trim()) throw Error('חסרה סיבת ביטול');
       Object.assign(get(d.id), { pay: 'cancelled', reason: d.reason, unit: '' });
@@ -275,6 +276,7 @@ const demo = (() => {
       owner: true,
       today: day(0),
       test: true,
+      mail: true,
       sumit: false,
       tasks: tasks(),
       orders,

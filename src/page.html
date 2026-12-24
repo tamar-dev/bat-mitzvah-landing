@@ -235,7 +235,7 @@ $('tcard').addEventListener('click',()=>tab(false));$('tbank').addEventListener(
 $('f').addEventListener('submit',async e=>{e.preventDefault();if(o.step===3||$('next').disabled)return;const b=bad();if(b)return msg(b[0],b[1]&&$(b[1]));if(o.step<2)return go(o.step+1);
  if(!SEND)return pay();
  o.id||=crypto.randomUUID();keep();$('next').disabled=true;msg('שומרים את ההזמנה...');
- try{const d={type:'order',id:o.id,program:key(),spot:o.spot,website:$('site2').value};FIELDS.forEach(i=>d[i]=val(i));const a=await post(d);if(a.status==='ok'){test=!!a.test;pay(a.bank,a.pay)}else if(a.status==='taken'){const was=o.spot;o.spot='';go(1);msg(a.spots?.length?`אין אונקי פנוי ב${was} לתאריך הזה. נשאר מקום ב: ${a.spots.join(', ')}.`:'אין אונקי פנוי לתאריך הזה באף נקודה. אפשר להתקשר ונחפש פתרון: 052-7155341')}else msg(a.status==='invalid'?'אחד הפרטים לא תקין. בדקי שוב.':'לא הצלחנו לשמור את ההזמנה. נסי שוב, או התקשרי: 052-7155341')}
+ try{const d={type:'order',id:o.id,program:key(),spot:o.spot,website:$('site2').value};FIELDS.forEach(i=>d[i]=val(i));const a=await post(d);if(a.status==='ok'){test=!!a.test;if(Number.isInteger(a.sum)&&a.sum>0)PRICE[key()]=a.sum;pay(a.bank,a.pay)}else if(a.status==='taken'){const was=o.spot;o.spot='';go(1);msg(a.spots?.length?`אין אונקי פנוי ב${was} לתאריך הזה. נשאר מקום ב: ${a.spots.join(', ')}.`:'אין אונקי פנוי לתאריך הזה באף נקודה. אפשר להתקשר ונחפש פתרון: 052-7155341')}else msg(a.status==='invalid'?'אחד הפרטים לא תקין. בדקי שוב.':'לא הצלחנו לשמור את ההזמנה. נסי שוב, או התקשרי: 052-7155341')}
  catch{msg('אין תקשורת כרגע. הפרטים נשמרו כאן, נסי שוב או התקשרי: 052-7155341')}
  $('next').disabled=false});
 let ended=false;

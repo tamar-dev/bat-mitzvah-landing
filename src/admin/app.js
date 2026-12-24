@@ -664,7 +664,7 @@ ${o.pay === 'cancelled' ? '' : T('תשלום', ['ממתין', 'לאימות', '�
         : ''
     }${
       has('mails')
-        ? `<div class="panel"><h2>נוסחי המיילים</h2><p>הנוסחים שמופיעים בכפתור "מייל". אפשר לשנות כל מייל גם לפני השליחה.</p><ul class="us">${Object.entries(
+        ? `<div class="panel"><h2>נוסחי המיילים</h2><p>הנוסחים שמופיעים בכפתור "מייל". אפשר לשנות כל מייל גם לפני השליחה. המיילים שהמערכת שולחת לבד לא משתנים מכאן.</p><ul class="us">${Object.entries(
             TEXTS,
           )
             .flatMap(([g, T]) =>
@@ -1012,7 +1012,7 @@ const step = (t, o) => {
     return n;
   return { label: 'לפתוח את ההזמנה', a: 'card' };
 };
-/* ---------- מייל מהכרטיס: בוחרים נוסח, עורכים, ופותחים ב-Gmail. המערכת לא שולחת אותו בעצמה ---------- */
+/* ---------- מייל מהכרטיס: בוחרים נוסח, עורכים ושולחים. סקריפט ישן, בלי S.mail: פותחים ב-Gmail ---------- */
 const put = (s, D) => s.replace(/\{([^}]+)\}/g, (_, k) => D[k] || '[' + k + ']');
 const orderVars = (o) => {
   const p = S.points.find((p) => p.name === o.spot) || {},
@@ -1073,7 +1073,10 @@ const texts = (g) => {
   return Object.fromEntries(Object.entries(TEXTS[g]).map(([k, m]) => [k, { ...m, ...D[g + '.' + k] }]));
 };
 const mailKey = (id, k) => (isDemo ? 'demo:' : '') + 'mail:' + id + ':' + k;
-const compose = ({ to, name, id, T, first, D, hint }) => {
+/* התזכורת האוטומטית המקבילה לכל נוסח, כפי שהסקריפט רושם אותה בהזמנה */
+const AUTO = { pay: 'unpaid', photos: 'photos', pickup: 'before', back: 'after' };
+const compose = ({ to, name, id, kind, T, first, D, hint, sent = '' }) => {
+  const dup = () => ($('dup').hidden = !(AUTO[$('f-tpl').value] && sent.split(',').includes(AUTO[$('f-tpl').value])));
   ask(
     'מייל אל ' + e(name),
     `<p class="w">אל: <bdi dir="ltr">${e(to)}</bdi></p>` +
@@ -1084,10 +1087,10 @@ const compose = ({ to, name, id, T, first, D, hint }) => {
         first,
       ).replace('<label>', '<label class="w">') +
       F('subject', 'נושא', put(T[first].subject, D)).replace('<label>', '<label class="w">') +
-      `<label class="w">תוכן<textarea id="f-body" name="body" rows="9">${e(put(T[first].body, D) + SIGN)}</textarea></label><p class="w hint">המייל ייפתח ב-Gmail, ושם לוחצים על שליחה. ${hint}</p>`,
+      `<label class="w">תוכן<textarea id="f-body" name="body" rows="9">${e(put(T[first].body, D) + SIGN)}</textarea></label><p class="w note" id="dup" hidden>תזכורת בנושא הזה כבר נשלחה אליה. כדאי לבדוק ביומן לפני ששולחים שוב.</p><p class="w hint">${S.mail ? 'המייל יישלח מיד מהמערכת ויירשם ביומן. תשובה שלה תגיע לתיבה של מילכה.' : 'המייל ייפתח ב-Gmail, ושם לוחצים על שליחה.'} ${hint}</p>`,
     '',
     {},
-    'פתיחה ב-Gmail',
+    S.mail ? 'שליחת המייל' : 'פתיחה ב-Gmail',
   );
   $('df').lastElementChild.insertAdjacentHTML(
     'beforeend',
@@ -1095,6 +1098,7 @@ const compose = ({ to, name, id, T, first, D, hint }) => {
   );
   form.key = mailKey(id, first);
   restore();
+  dup();
   /* לכל נוסח טיוטה משלו, כך שמעבר בין נוסחים לא מוחק מה שנכתב */
   $('f-tpl').onchange = () => {
     const k = $('f-tpl').value;
@@ -1104,12 +1108,21 @@ const compose = ({ to, name, id, T, first, D, hint }) => {
     $('f-subject').value = put(T[k].subject, D);
     $('f-body').value = put(T[k].body, D) + SIGN;
     restore();
+    dup();
   };
-  form.run = () => {
+  form.run = async () => {
     for (const i of [$('f-subject'), $('f-body')])
       bad(i, (i.value.match(/\[[^\]\n]+\]/g) || []).length ? 'נשאר למלא: ' + i.value.match(/\[[^\]\n]+\]/g).join(', ') : '');
     const i = $('df').querySelector('[aria-invalid=true]');
     if (i) return i.focus();
+    if (S.mail) {
+      const key = form.key,
+        m = { kind, id, tpl: $('f-tpl').value, subject: $('f-subject').value.trim(), body: $('f-body').value.trim() };
+      bad($('f-subject'), m.subject ? '' : 'חסר נושא');
+      if (!m.subject) return $('f-subject').focus();
+      if (await act('mail', m, 'המייל נשלח אל ' + name)) drop(key);
+      return;
+    }
     const a = document.createElement('a');
     a.href =
       'https:/' +
@@ -1210,7 +1223,7 @@ const A = {
   deluser: (d) => {
     ask(
       'להסיר את הגישה?',
-      `<p class="w"><bdi dir="ltr">${e(d.v)}</bdi> לא תוכל להיכנס שוב עם קוד חדש.${d.v.toLowerCase() === String(S.who).toLowerCase() ? ' <b>זו הכתובת שאיתה נכנסת עכשיו.</b>' : ''}</p><p class="w hint">אם היא מחוברת כרגע, ייתכן שתישאר מחוברת במכשיר שלה עד שתצא.</p>`,
+      `<p class="w"><bdi dir="ltr">${e(d.v)}</bdi> לא תוכל להיכנס יותר.${d.v.toLowerCase() === String(S.who).toLowerCase() ? ' <b>זו הכתובת שאיתה נכנסת עכשיו.</b>' : ''}</p><p class="w hint">אם היא מחוברת עכשיו, הגישה שלה תיחסם מיד.</p>`,
       'settings',
       all({
         users: users()
@@ -1331,10 +1344,12 @@ const A = {
       to: o.email,
       name: o.name,
       id: o.id,
+      kind: 'order',
+      sent: o.sent,
       T: texts('order'),
       first,
       D: orderVars(o),
-      hint: 'הוא לא נרשם ביומן של ההזמנה.',
+      hint: S.mail ? '' : 'הוא לא נרשם ביומן של ההזמנה.',
     });
   },
   leadmail: (d) => {
@@ -1348,6 +1363,7 @@ const A = {
       to: l.email,
       name: l.name || l.email,
       id: l.id,
+      kind: 'lead',
       T,
       first: 'follow',
       D: { שם: l.name, תכנית: l.program || 'התכניות שלנו', 'קישור לדף': SITE },
@@ -1360,6 +1376,7 @@ const A = {
       to: p.email,
       name: p.rep,
       id: p.id,
+      kind: 'rep',
       T: texts('rep'),
       first: 'link',
       D: { נציגה: p.rep, נקודה: p.name, קישור: p.link },
@@ -1665,7 +1682,7 @@ document.addEventListener('submit', async (x) => {
     }
     ask(
       'לשנות את המחיר?',
-      `<ul class="w">${P.map((k) => `<li>${e(S.programs[k.slice(6)]?.name)}: ${e(setting(k))} ₪, ומעכשיו <b>${e(x[k])} ₪</b></li>`).join('')}</ul><p class="w">המחיר יתעדכן גם בדף הציבורי, להזמנות חדשות בלבד.</p>`,
+      `<ul class="w">${P.map((k) => `<li>${e(S.programs[k.slice(6)]?.name)}: ${e(setting(k))} ₪, ומעכשיו <b>${e(x[k])} ₪</b></li>`).join('')}</ul><p class="w">המחיר יתעדכן גם בדף הציבורי, להזמנות חדשות בלבד.</p>${S.sumit ? '' : '<p class="w note">SUMIT עוד לא מחובר, ולכן צריך לעדכן את המחיר גם בדפי התשלום שם. בלי זה הלקוחה תראה מחיר אחד ותשלם אחר.</p>'}`,
       'settings',
       {},
       'כן, לשנות',
