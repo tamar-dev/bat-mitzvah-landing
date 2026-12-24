@@ -429,14 +429,43 @@ const usbIssues = () => {
   return L.sort((a, b) => b[0] - a[0]);
 };
 /* לחיצה על מספר במסך הנתונים: סינון זמני, שמופיע כמו כל סינון ונעלם כשבוחרים אחר */
+/* ---------- דשבורד. כל הזמנה פתוחה נמצאת בשלב אחד בלבד: הראשון ברשימה שמתאים לה ---------- */
+const STEPS = [
+  ['late', 'האירוע עבר, האונקי לא סומן שחזר', (o) => o.pay === 'paid' && o.day < S.today],
+  ['wait', 'ממתינות לתשלום או לאימות', (o) => o.pay !== 'paid'],
+  ['photos', 'חסרות תמונות מהלקוחה', (o) => o.content === 'ממתין לתמונות'],
+  ['files', 'לערוך או לשלוח קבצים', (o) => o.content !== 'נשלח'],
+  ['ready', 'מחכות למסירת האונקי', (o) => !o.onki],
+  ['out', 'האונקי אצל הלקוחה, לפני האירוע', () => true],
+];
+const stepOf = (o) => (closed(o) ? '' : STEPS.find((s) => s[2](o))[0]),
+  coming = (o, a, b) => o.pay === 'paid' && o.day >= S.today && o.day >= a && o.day <= b;
+/* שבועות מראשון עד שבת. השבוע הראשון מתחיל היום */
+const weeks = () => {
+  const sun = plus(S.today, -new Date(S.today + 'T12:00').getDay());
+  return [0, 1, 2, 3, 4].map((i) => [i ? plus(sun, i * 7) : S.today, plus(sun, i * 7 + 6)]);
+};
+const LEADS = {
+  won: ['הזמינו', (l) => !!l.order || l.stage === 'הזמינה'],
+  talk: ['בשיחה', (l) => !gone(l) && talked(l)],
+  new: ['חדשות, עוד לא דיברנו', (l) => !gone(l) && !talked(l)],
+  lost: ['לא רלוונטי', (l) => !l.order && l.stage === 'לא רלוונטי'],
+};
 const picked = (v) => {
   const d = new Date(S.today + 'T12:00'),
     from = new Date(d.getFullYear(), d.getMonth() - span + 1, 1).getTime(),
     paid = (o) => o.pay === 'paid' && (o.paidAt || o.at) >= from,
     x = v.slice(2),
     last = `, ${span} חודשים`;
-  if (v === 'wait') return ['ממתין לתשלום', (o) => (o.pay === 'waiting' || o.pay === 'reported') && o.day >= S.today];
-  if (v === 'won') return ['הזמינו' + last, (l) => l.at >= from && !!l.order];
+  if (v === 'open') return FILTERS.open;
+  if (v === 'usb') return ['האונקי אצל הלקוחה', (o) => o.pay === 'paid' && o.onki === 'אצל הלקוחה'];
+  if (v.startsWith('t:')) return [STEPS.find((s) => s[0] === x)[1], (o) => stepOf(o) === x];
+  if (v.startsWith('w:')) {
+    const [a, b] = x.split('_');
+    return ['אירועים ' + short(a) + ' עד ' + short(b), (o) => coming(o, a, b)];
+  }
+  if (v.startsWith('l:')) return [LEADS[x][0] + last, (l) => l.at >= from && LEADS[x][1](l)];
+  if (v.startsWith('n:')) return [x + last, (o) => paid(o) && o.spot === x];
   if (v[0] === 'm') {
     const [y, m] = x.split('-').map(Number);
     return [
@@ -574,16 +603,51 @@ const V = {
       .sort((a, b) => (a[0] === 'לא צוין') - (b[0] === 'לא צוין') || b[1] - a[1])
       .slice(0, 6)
       .map(([n, v]) => [n, v, '', v + ' הזמנות', 's:' + n]);
+    /* התקופה המקבילה הקודמת: אותו מספר חודשים, עד אותו יום בחודש */
+    const now = new Date(S.today + 'T12:00'),
+      end = new Date(now.getFullYear(), now.getMonth() - span + 1, 0).getDate(),
+      pFrom = new Date(now.getFullYear(), now.getMonth() - span * 2 + 1, 1).getTime(),
+      pTo = new Date(now.getFullYear(), now.getMonth() - span, Math.min(now.getDate(), end), 23, 59, 59).getTime(),
+      was = (t) => t >= pFrom && t <= pTo,
+      Q = S.orders.filter((o) => o.pay === 'paid' && was(o.paidAt || o.at)),
+      sum = (L) => L.reduce((a, o) => a + o.sum, 0),
+      avg = (L) => Math.round(sum(L) / L.length),
+      vs = (L, f) => (L.length ? 'בתקופה הקודמת: ' + f(L) : '');
     const Ld = S.leads.filter((l) => l.at >= from),
-      won = Ld.filter((l) => l.order).length,
-      open = S.orders.filter((o) => (o.pay === 'waiting' || o.pay === 'reported') && o.day >= S.today),
+      won = Ld.filter(LEADS.won[1]).length,
       au = S.log.filter((l) => l[0] >= from && auto(l[1])).length,
       al = S.log.filter((l) => l[0] >= from && l[2]).length;
+    /* המצב עכשיו */
+    const open = S.orders.filter((o) => !closed(o)),
+      at = (k) => open.filter((o) => stepOf(o) === k),
+      wait = at('wait'),
+      usb = S.orders.filter(picked('usb')[1]),
+      late = usb.filter((o) => o.day < S.today).length,
+      hot = S.tasks.filter((t) => t.hot).length,
+      fresh = S.leads.filter(STAGES.new[1]).length,
+      call = S.leads.filter(due).length,
+      asks = S.asks?.filter((k) => k.state === 'פתוחה').length,
+      wk = [S.today, plus(S.today, 6)],
+      week7 = S.orders.filter((o) => coming(o, ...wk)).length,
+      W = weeks().map(([a, b]) => [a, b, S.orders.filter((o) => coming(o, a, b)).length]),
+      wTop = Math.max(1, ...W.map((w) => w[2])),
+      most = Math.max(1, ...STEPS.map(([k]) => at(k).length));
+    const tile = (v, n, x, to, href) => {
+      const T = `<b>${v}</b><small>${n}</small>${x ? `<small class="x">${x}</small>` : ''}`;
+      return href
+        ? `<a class="kp" href="${href}" target="_self">${T}</a>`
+        : to
+          ? `<button class="kp" data-a="pick" data-v="${e(to)}">${T}</button>`
+          : `<div class="kp">${T}</div>`;
+    };
+    const stray = P.filter((o) => !S.points.some((p) => p.name === o.spot)).length;
+    const red = (t) => `<span class="hot">${t}</span>`;
     const pt = S.points
       .map((p) => {
         const U = S.units.filter((u) => u.point === p.name);
+        const L = P.filter((o) => o.spot === p.name);
         return [
-          p.name,
+          p,
           U.length,
           U.filter((u) =>
             S.orders.some(
@@ -591,27 +655,44 @@ const V = {
                 o.unit === u.id && o.pay === 'paid' && o.onki !== 'הוחזר' && (o.onki || (gap(o.day) >= 0 && gap(o.day) <= 14)),
             ),
           ).length,
+          L.length,
+          sum(L),
+          S.orders.filter((o) => o.spot === p.name && coming(o, S.today, W[4][1])).length,
+          usb.filter((o) => o.spot === p.name && o.day < S.today).length,
         ];
       })
-      .filter((x) => x[1]);
-    return `<h1>נתונים</h1><div class="seg" role="group" aria-label="תקופה">${[3, 6, 12].map((n) => `<button data-a="span" data-v="${n}" aria-pressed="${n === span}">${n} חודשים</button>`).join('')}</div>
-<p class="hint">לחיצה על מספר פותחת את הרשימה שמאחוריו.</p><div class="kps">${[
-      S.owner && [$$(P.reduce((a, o) => a + o.sum, 0)), 'הכנסות בתקופה', P.length && 'paid'],
-      [P.length, 'הזמנות ששולמו', P.length && 'paid'],
-      [S.owner ? $$(open.reduce((a, o) => a + o.sum, 0)) : open.length, 'ממתין לתשלום', open.length && 'wait'],
-      [
-        Ld.length ? Math.round((won / Ld.length) * 100) + '%' : 'אין עדיין',
-        'פניות שהזמינו' + (Ld.length ? ` (${won} מתוך ${Ld.length})` : ''),
-        won && 'won',
-      ],
-      al && [Math.round((au / al) * 100) + '%', 'מהפעולות נעשו לבד', ''],
+      .sort((a, b) => b[3] - a[3] || b[5] - a[5]);
+    return `<div class="top"><h1>דשבורד</h1><p>לחיצה על מספר פותחת את הרשימה שמאחוריו.</p></div>
+<h2>המצב עכשיו</h2><div class="kps now">${[
+      tile(S.tasks.length, 'דברים לטיפול', hot ? red(hot === 1 ? 'אחד דחוף' : hot + ' דחופים') : '', '', '#today'),
+      tile(open.length, 'הזמנות פתוחות', '', open.length && 'open'),
+      tile(S.owner ? $$(sum(wait)) : wait.length, 'ממתין לתשלום', S.owner && wait.length ? (wait.length === 1 ? 'הזמנה אחת' : wait.length + ' הזמנות') : '', wait.length && 't:wait'),
+      tile(week7, 'אירועים בשבוע הקרוב', '', week7 && 'w:' + wk.join('_')),
+      tile(usb.length, 'אונקים אצל לקוחות', late ? red(late === 1 ? 'אחד אחרי האירוע' : late + ' אחרי האירוע') : '', usb.length && 'usb'),
+      tile(fresh, 'פניות חדשות', call ? red('לחזור היום: ' + call) : '', fresh && 'g:new'),
+      asks === undefined ? '' : tile(asks, 'פניות פתוחות מנציגות', '', '', '#onki'),
+    ].join('')}</div>
+<div class="duo"><div class="panel"><h2>איפה עומדות ההזמנות?</h2><p>${open.length ? 'כל ההזמנות הפתוחות, לפי מה שחסר בהן' : 'אין הזמנות פתוחות.'}</p>${
+      open.length
+        ? ['wait', 'photos', 'files', 'ready', 'out', 'late']
+            .map((k) => {
+              const n = at(k).length,
+                t = STEPS.find((s) => s[0] === k)[1];
+              return `<div class="br st"><div class="nm"><span>${t}</span></div><button class="bx${k === 'late' ? ' r' : ''}" ${n ? `data-a="pick" data-v="t:${k}"` : 'disabled'} aria-label="${t}: ${n}"><i style="width:${(n / most) * 78}%"></i><b>${n}</b></button></div>`;
+            })
+            .join('')
+        : ''
+    }</div>
+<div class="panel"><h2>אירועים בחמשת השבועות הקרובים</h2><p>הזמנות ששולמו, לפי תאריך האירוע. כל עמודה היא שבוע, מיום ראשון</p><div class="cols wks" style="--n:5">${W.map(([a, b, n]) => `<button ${n ? `data-a="pick" data-v="w:${a}_${b}"` : ''} data-l="${short(a)} עד ${short(b)}" data-tip="${n === 1 ? 'אירוע אחד' : n + ' אירועים'}" aria-label="${short(a)} עד ${short(b)}: ${n} אירועים"><span>${n}</span><i style="height:${(n / wTop) * 80}%"></i></button>`).join('')}</div><div class="mon" style="--n:5">${W.map(([a], i) => `<span>${i ? +a.slice(8) + '/' + +a.slice(5, 7) : 'השבוע'}</span>`).join('')}</div></div></div>
+<div class="head bh"><h2>לפי תקופה</h2><div class="seg" role="group" aria-label="תקופה">${[3, 6, 12].map((n) => `<button data-a="span" data-v="${n}" aria-pressed="${n === span}">${n} חודשים</button>`).join('')}</div></div>${Q.length ? '<p class="hint">ההשוואה היא לאותו מספר חודשים שלפני כן, עד אותו יום בחודש.</p>' : ''}
+<div class="kps">${[
+      S.owner && tile($$(sum(P)), 'הכנסות', vs(Q, (L) => $$(sum(L))), P.length && 'paid'),
+      tile(P.length, 'הזמנות ששולמו', vs(Q, (L) => L.length), P.length && 'paid'),
+      S.owner && P.length && tile($$(avg(P)), 'ממוצע להזמנה', vs(Q, (L) => $$(avg(L)))),
+      tile(Ld.length ? Math.round((won / Ld.length) * 100) + '%' : 'אין עדיין', 'מהפניות הפכו להזמנה', Ld.length ? won + ' מתוך ' + Ld.length : '', won && 'l:won'),
+      al && tile(Math.round((au / al) * 100) + '%', 'מהפעולות נעשו לבד', au + ' מתוך ' + al),
     ]
       .filter(Boolean)
-      .map(([v, n, to]) =>
-        to
-          ? `<button class="kp" data-a="pick" data-v="${to}"><b>${v}</b><small>${n}</small></button>`
-          : `<div class="kp"><b>${v}</b><small>${n}</small></div>`,
-      )
       .join('')}</div>
 <div class="panel"><h2>${cash ? 'הכנסות' : 'הזמנות ששולמו'} לפי חודש</h2><p>${P.length ? `החודש החזק: ${best.full}, ${fmt(val(best))}. החודש עד עכשיו: ${fmt(val(cur))}${prev ? `, לעומת ${fmt(val(prev))} בכל החודש הקודם` : ''}.` : 'עוד אין תשלומים בתקופה הזו.'}</p>${
       S.owner
@@ -626,7 +707,8 @@ const V = {
 <div class="cols" style="--n:${span}">${M.map((x) => `<button ${x.n ? `data-a="pick" data-v="m:${x.y}-${x.m}"` : ''} data-l="${x.full}" data-tip="${S.owner ? $$(x.s) + ', ' : ''}${x.n} הזמנות" aria-label="${x.full}: ${fmt(val(x))}">${val(x) && (x === best || x === cur || span < 12) ? `<span class="${x === best || x === cur ? '' : 'sm'}">${fmt(val(x))}</span>` : ''}<i style="height:${(val(x) / top) * 84}%"></i></button>`).join('')}</div><div class="mon" style="--n:${span}">${M.map((x) => `<span>${x.name}</span>`).join('')}</div>
 <details><summary>הנתונים בטבלה</summary><table><thead><tr><th>חודש</th><th>הזמנות</th>${S.owner ? '<th>הכנסות</th>' : ''}</tr></thead><tbody>${M.map((x) => `<tr><td>${x.full}</td><td>${x.n}</td>${S.owner ? `<td>${$$(x.s)}</td>` : ''}</tr>`).join('')}</tbody></table></details></div>
 <div class="duo"><div class="panel"><h2>איזו תכנית הכי אהובה?</h2><p>הזמנות ששולמו בתקופה</p>${rowsOf(pr, String)}</div><div class="panel"><h2>איך מגיעות אלינו?</h2><p>לפי מה שהלקוחות סימנו בהזמנה</p>${src.length ? rowsOf(src, String) : '<p>עוד אין נתונים.</p>'}</div>
-<div class="panel"><h2>כמה אונקים תפוסים?</h2><p>אצל לקוחות, או משובצים לשבועיים הקרובים</p>${pt.map(([n, a, b]) => `<div class="br"><span>${e(n)}</span><a class="bx" href="#onki" target="_self" data-l="${e(n)}" data-tip="${b} תפוסים, ${a - b} פנויים" aria-label="${e(n)}: ${b} תפוסים מתוך ${a}"><span class="mt"><i style="width:${(b / a) * 100}%"></i></span><b>${b} מתוך ${a}</b></a></div>`).join('') || '<p>עוד לא הוגדרו אונקים.</p>'}</div></div>`;
+<div class="panel"><h2>מה קרה עם הפניות?</h2><p>${Ld.length ? 'פניות שנכנסו בתקופה, לפי המצב שלהן היום' : 'עוד אין פניות בתקופה הזו.'}</p>${Ld.length ? rowsOf(Object.entries(LEADS).map(([k, [n, t]]) => [n, Ld.filter(t).length, '', Ld.filter(t).length + ' פניות', 'l:' + k]), String) : ''}</div></div>
+<div class="panel pts"><h2>נקודות האיסוף</h2><p>הזמנות${S.owner ? ' והכנסות' : ''} בתקופה שנבחרה. שאר העמודות מראות את המצב עכשיו.</p><div class="scr" tabindex="0" role="region" aria-label="טבלת נקודות האיסוף"><table><thead><tr><th>נקודה</th><th>הזמנות</th>${S.owner ? '<th>הכנסות</th>' : ''}<th>אירועים קרובים</th><th>אונקים תפוסים</th><th>לא חזרו</th></tr></thead><tbody>${pt.map(([p, a, b, n, m, c, l]) => `<tr><td><b>${e(p.name)}</b><small>${p.rep ? e(p.rep) : 'חסרה נציגה'}</small></td><td>${n ? `<button class="lk" data-a="pick" data-v="n:${e(p.name)}" aria-label="${e(p.name)}: ${n} הזמנות">${n}</button>` : '0'}</td>${S.owner ? `<td>${$$(m)}</td>` : ''}<td>${c}</td><td>${a ? b + ' מתוך ' + a : 'לא הוגדרו'}</td><td>${l ? red(l) : '0'}</td></tr>`).join('')}</tbody></table></div>${stray ? `<p class="hint">עוד ${stray} הזמנות בתקופה רשומות בנקודה שכבר לא ברשימה.</p>` : ''}</div>`;
   },
   orders() {
     const chips = Object.entries(FILTERS)
@@ -888,7 +970,7 @@ const rows = () => {
 const side = matchMedia('(min-width: 1200px)');
 side.addEventListener('change', () => S && card && !$('dlg').open && draw());
 /* ---------- כתובות: #today, #orders, #orders/<מזהה>, #customer/<מזהה של הזמנה או פנייה>, #leads, #onki, #stats, #settings ---------- */
-const TABS = { today: 'היום', orders: 'הזמנות', leads: 'פניות', onki: 'אונקים', stats: 'נתונים', settings: 'הגדרות' };
+const TABS = { today: 'היום', orders: 'הזמנות', leads: 'פניות', onki: 'אונקים', stats: 'דשבורד', settings: 'הגדרות' };
 const ICON = {
   today: '<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/>',
   orders: '<path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/>',
@@ -965,8 +1047,8 @@ const draw = () => {
   const item = (k) =>
     `<a href="#${k}" target="_self" data-tab="${k}" ${k === (!cust ? tab : customer(cust)?.orders.length === 0 ? 'leads' : 'orders') ? 'aria-current="page"' : ''}>${icon(k)}<span>${TABS[k]}</span>${k === 'today' && S.tasks.length ? `<span class="n" aria-label="${S.tasks.length} משימות">${S.tasks.length}</span>` : ''}</a>`;
   $('nav').innerHTML =
-    ['today', 'orders', 'leads', 'onki'].map(item).join('') +
-    `<button type="button" id="mo" data-a="more" aria-expanded="false" aria-controls="sub" class="${tab === 'stats' || tab === 'settings' ? 'in' : ''}">${icon('more')}<span>עוד</span></button><div id="sub">${item('stats')}${S.owner ? item('settings') : ''}<div class="foot"><span id="who">${e(whoText())}</span><button type="button" data-a="fresh">${icon('fresh')}<span>רענון</span></button><button type="button" id="out" data-a="out">${icon('out')}<span>יציאה</span></button></div></div>`;
+    ['today', 'stats', 'orders', 'leads', 'onki'].map(item).join('') +
+    `<button type="button" id="mo" data-a="more" aria-expanded="false" aria-controls="sub" class="${tab === 'settings' ? 'in' : ''}">${icon('more')}<span>עוד</span></button><div id="sub">${S.owner ? item('settings') : ''}<div class="foot"><span id="who">${e(whoText())}</span><button type="button" data-a="fresh">${icon('fresh')}<span>רענון</span></button><button type="button" id="out" data-a="out">${icon('out')}<span>יציאה</span></button></div></div>`;
   $('m').innerHTML =
     (isDemo
       ? '<p class="strip">הדגמה: הנתונים בדויים, ושום דבר לא נשלח.</p>'
@@ -1347,9 +1429,13 @@ const A = {
     draw();
   },
   pick: (d) => {
-    const p = picked(d.v);
     q = lq = '';
-    if (d.v === 'won') {
+    if (d.v === 'g:new') {
+      lf = 'new';
+      return go('leads');
+    }
+    const p = picked(d.v);
+    if (d.v.startsWith('l:')) {
       STAGES.pick = [...p, 'אין פניות ברשימה הזו', ''];
       lf = 'pick';
       llimit = 40;
