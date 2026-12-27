@@ -2936,13 +2936,14 @@ const poll = async () => {
     flying = true;
     const mine = ticket;
     try {
-      const x = await Promise.race([run('crm', token, '', {}), new Promise((_, no) => setTimeout(no, 40000))]),
+      const x = await Promise.race([run('crm', token, '', { since: S.rev }), new Promise((_, no) => setTimeout(no, 40000))]),
         r = JSON.parse(x);
       /* אם בינתיים נעשתה פעולה, התשובה הזו כבר ישנה */
       if (mine === ticket && free()) {
         fails = 0;
         if (r.login) show(false);
-        else if (x !== raw) refresh(r, x);
+        /* same: השרת החדש מודיע שלא השתנה דבר, בלי לשלוח שוב את הנתונים */
+        else if (!r.same && x !== raw) refresh(r, x);
       }
     } catch (err) {
       if (mine === ticket) fails++;
