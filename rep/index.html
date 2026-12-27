@@ -150,10 +150,6 @@ dialog::backdrop { background: #0d1734aa; }
 /* ---------- תמונות התכניות ---------- */
 .im { background-size: cover; background-position: center; }
 .im.k { width: 72px; height: 54px; border-radius: 8px; flex: none; }
-.im.hero-pic { background-image: url(hero.webp); }
-.keter { background-image: url(keter.webp); }
-.shia { background-image: url(shia.webp); }
-.zehut { background-image: url(zehut.webp); }
 
 /* ---------- היום ---------- */
 .top p { margin: -10px 0 0; color: var(--soft); }
@@ -456,6 +452,8 @@ let D = null,
   shown = '';
 /* ---------- הדגמה, עם נתונים בדויים ---------- */
 const demo = (() => {
+  const PN = (i) => ((L) => L[i % L.length])(["אל הכתר", "שעת השיא", "זכו(כי)ת מגדלת"]),
+    SN = (i) => ((L) => L[i % L.length])(["ירושלים (הר נוף)", "בני ברק", "בית שמש", "קריית ספר", "ביתר", "אלעד", "נתיבות", "אחיסמך"]);
   const day = (n) => {
     const d = new Date();
     d.setDate(d.getDate() + n);
@@ -463,19 +461,19 @@ const demo = (() => {
   };
   const O = (id, name, n, program, unit, onki) => ({ id, name, phone: '050555010' + id, day: day(n), program, unit, onki });
   let L = [
-    O('1', 'חנה ביטון', -4, 'אל הכתר', 'א1', 'אצל הלקוחה'),
-    O('2', 'מרים פרץ', 1, 'שעת השיא', 'א2', ''),
-    O('3', 'שרה כהן', 6, 'אל הכתר', '', ''),
-    O('4', 'לאה גולן', 3, 'זכו(כי)ת מגדלת', 'א3', 'אצל הלקוחה'),
-    O('5', 'אסתר מזרחי', 30, 'שעת השיא', 'א2', ''),
+    O('1', 'חנה ביטון', -4, PN(0), 'א1', 'אצל הלקוחה'),
+    O('2', 'מרים פרץ', 1, PN(1), 'א2', ''),
+    O('3', 'שרה כהן', 6, PN(0), '', ''),
+    O('4', 'לאה גולן', 3, PN(2), 'א3', 'אצל הלקוחה'),
+    O('5', 'אסתר מזרחי', 30, PN(1), 'א2', ''),
   ];
   const T = [
-      { id: 'p5', name: 'פנינה, אלעד', mail: true },
-      { id: 'p4', name: 'יהודית, ביתר', mail: false },
+      { id: 'p5', name: 'פנינה, ' + SN(5), mail: true },
+      { id: 'p4', name: 'יהודית, ' + SN(4), mail: false },
     ],
     K = (id, h, mine, who, level, text, state, reply) => ({ id, at: Date.now() - h * 36e5, mine, who, level, text, state, reply: reply || '' });
   let asks = [
-    K('k1', 2, false, 'פנינה, אלעד', 'דחופה', 'יש אצלך אונקי פנוי של "שעת השיא" ליום שלישי?', 'פתוחה'),
+    K('k1', 2, false, 'פנינה, ' + SN(5), 'דחופה', 'יש אצלך אונקי פנוי של "' + PN(1) + '" ליום שלישי?', 'פתוחה'),
     K('k2', 20, true, 'מילכה', 'רגילה', 'אפשר לקבל עוד אונקי אחד לחודש הבא?', 'פתוחה'),
     K('k3', 70, true, 'מילכה', 'דחופה מאוד', 'לקוחה מחכה אצלי והאונקי לא נפתח.', 'טופלה', 'דיברתי איתה, והקבצים נשלחו אליה שוב.'),
   ];
@@ -488,7 +486,7 @@ const demo = (() => {
     if (a === 'undo') o.onki = '';
     if (a === 'back') o.gone = true;
     if (a === 'reopen') Object.assign(o, { gone: false, onki: d.out ? 'אצל הלקוחה' : '' });
-    return { point: 'בני ברק', rep: 'דינה', today: day(0), asks: asks.map((k) => ({ ...k })), to: T, list: L.filter((o) => !o.gone).map((o) => ({ ...o })) };
+    return { point: SN(1), rep: 'דינה', today: day(0), asks: asks.map((k) => ({ ...k })), to: T, list: L.filter((o) => !o.gone).map((o) => ({ ...o })) };
   };
 })();
 const call = async (a, d) => {

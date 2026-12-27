@@ -1,18 +1,18 @@
 <!DOCTYPE html>
 <html lang="he" dir="rtl"><head><meta charset="utf-8">
-<title>תוכניות בת מצווה</title>
-<meta name="claude:search" content="דף נחיתה בעברית לתכניות מסך מפעילות לאירוע בת מצווה משפחתי. אפשר להכיר שלוש תכניות, לצפות בטריילרים, לקרוא המלצות, להבין איך מזמינים, לבקש טריילר או תקציר מורחב למייל ולהזמין בשלבים קצרים עד לתשלום. עיצוב חגיגי בכחול, ורוד וזהב. Landing page, bat mitzvah screen programs.">
+<title>{{title}}</title>
+<meta name="claude:search" content="{{meta.search}}">
 <!-- הדמיה: למחוק את השורה הבאה כשהאתר עולה לאוויר -->
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="תכניות מסך מפעילות לאירוע בת מצווה משפחתי: שיתוף הקהל בכל גיל, תוכן עם מסר חזק ובת המצווה במרכז הבמה. שלוש תכניות לבחירה.">
-<meta property="og:title" content="תוכניות בת מצווה">
-<meta property="og:description" content="שלוש תכניות מסך מפעילות לאירוע משפחתי. צפי בטריילרים והזמיני.">
+<meta name="description" content="{{meta.description}}">
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{meta.share}}">
 <meta property="og:type" content="website"><meta property="og:locale" content="he_IL"><meta name="theme-color" content="#2f5cc0">
 <style>
 @font-face{font-family:Rubik;font-weight:300 900;font-display:swap;src:url(rubik-hebrew-wght-normal.woff2) format("woff2");unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
 @font-face{font-family:Rubik;font-weight:300 900;font-display:swap;src:url(rubik-latin-wght-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2013-2014,U+2018-201E,U+2026}
-:root{color-scheme:light;--blue:#2f5cc0;--deep:#1d3a80;--red:#c42a53;--pink:#f9c9cf;--peach:#f3cf9f;--sky:#a9e2f3;--ink:#2b2433;--soft:#5b5266}
+:root{color-scheme:light;<!--theme-->}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:84px}
 body{margin:0;background:#fff;color:var(--ink);font:17px/1.6 Rubik,Arial,sans-serif;overflow-x:clip}
@@ -103,57 +103,11 @@ dialog .ok{display:flex;align-items:center;gap:12px;min-height:44px;margin-top:1
 if(self!==top&&/[?&]paid=1/.test(location.search)){document.documentElement.style.display='none';parent.postMessage('order-paid',location.origin)}
 </script></head><body>
 <a class="skip" href="#main">דילוג לתוכן</a>
-<header><div class="wrap"><a class="logo" href="#main">הALL עלינו!<small>מילכה צפירה</small></a>
-<nav aria-label="ניווט ראשי"><a href="#programs">התכניות</a><a href="#reviews">המלצות</a><a href="#how">איך מזמינים</a><a href="#faq">שאלות</a><a href="#order">יצירת קשר</a></nav>
+<header><div class="wrap"><a class="logo" href="#main">{{brand}}<small>{{ownerFull}}</small></a>
+<nav aria-label="ניווט ראשי"><!--nav--></nav>
 <a class="btn" href="#order">להזמנת תכנית</a></div></header>
 <main id="main">
-<section class="hero"><div><h1>תכניות מסך לבת מצווה, שכל המשפחה נכנסת אליהן</h1>
-<p>בתך מקבלת עול מצוות? עם תכנית מסך מפעילה, סוחפת ומרתקת, תרשי לעצמך לשבת וליהנות מהנחת.</p>
-<div class="acts" style="padding:0"><a class="btn" href="#order">להזמנת תכנית</a><a class="btn alt" href="#programs">לצפייה בטריילרים</a></div></div>
-<img src="hero.webp" width="1500" height="1232" alt="הכיתוב ״הALL עלינו!״ באותיות נוצצות על במה, עם בלונים, מיקרופון וקרן יער"></section>
-
-<section class="gain"><div class="wrap"><h2>כל העול עלינו!</h2><ul>
-<li><h3>שיתוף פעיל של הקהל</h3><p>בכל גיל, מהגדולה עד הקטנה.</p></li>
-<li><h3>בת המצווה במרכז הבמה</h3><p>כלת השמחה מקבלת מספיק במה.</p></li>
-<li><h3>תוכן מובנה עם מסר חזק</h3><p>תוכן מזוקק ואתגרים מסוגים שונים.</p></li>
-<li><h3>אווירה סוחפת ולוהטת</h3><p>שירים וג׳ינגלים שמרימים את האירוע.</p></li></ul></div></section>
-
-<section id="programs"><div class="wrap"><div class="head"><h2>שלוש תכניות לבחירה</h2><p>צפי בטריילר של כל תכנית ובחרי את זו שמתאימה לקהל שלך.</p></div>
-<ul class="progs">
-<li style="background:var(--peach)"><img src="prog-keter.webp" width="960" height="720" alt="טירה על אי בשקיעה, מתוך התכנית אל הכתר">
-<h3>אל הכתר</h3><p class="ext">&nbsp;</p><a class="btn" href="https://drive.google.com/file/d/1k__yvn5fWLXS4PWtiYFfNklpvXhnjY5B/view">לצפייה בטריילר</a><button class="blk" type="button" data-t="keter">הטריילר חסום? שלחו לי למייל</button><button class="btn alt" type="button" data-m="keter">תקציר מורחב למייל</button><a href="#order" data-p="keter">להזמנת התכנית</a></li>
-<li style="background:var(--pink)"><img src="prog-shia.webp" width="960" height="720" alt="שעון ומטוס נייר אדום, מתוך התכנית שעת השיא">
-<h3>שעת השיא</h3><p class="ext">אפשר להוסיף נאום עם תמונות אישיות</p><a class="btn" href="https://drive.google.com/file/d/1pniB29Ao36R7vBRJIMb4dIXfAq-SaGY9/view">לצפייה בטריילר</a><button class="blk" type="button" data-t="shia">הטריילר חסום? שלחו לי למייל</button><button class="btn alt" type="button" data-m="shia">תקציר מורחב למייל</button><a href="#order" data-p="shia">להזמנת התכנית</a></li>
-<li style="background:var(--sky)"><img src="prog-zehut.webp" width="960" height="720" alt="הלוגו הצבעוני של התכנית זכו(כי)ת מגדלת">
-<h3>זכו(כי)ת מגדלת</h3><p class="ext">אפשר לשלב תמונות אישיות</p><a class="btn" href="https://drive.google.com/file/d/1SSeM2ybX_u2i2upXu30O_tsFiJ2EkS0f/view">לצפייה בטריילר</a><button class="blk" type="button" data-t="zehut">הטריילר חסום? שלחו לי למייל</button><button class="btn alt" type="button" data-m="zehut">תקציר מורחב למייל</button><a href="#order" data-p="zehut">להזמנת התכנית</a></li></ul>
-<div class="soon"><strong>תכנית חדשה בדרך, יש למה לחכות בעז״ה!</strong><button type="button" data-m="all">מתלבטת? בקשי תקצירים מורחבים למייל</button></div></div></section>
-
-<section class="all"><div class="wrap"><div class="head"><h2>בבניית התכניות נלקח בחשבון הכול</h2></div><dl>
-<div><dt>התוכן</dt><dd>שאת רוצה לצקת לערב, חוץ מהכיבוד, העריכה והמתנות.</dd></div>
-<div><dt>האורחות הכבודות</dt><dd>שמזמן עברו את היסודי ובאו גם ליהנות.</dd></div>
-<div><dt>האורחות הצעירות</dt><dd>שמחכות לחוויה ולאקשן.</dd></div>
-<div><dt>כלת השמחה</dt><dd>שעם כל הכבוד, מחכה לקבל מספיק במה!</dd></div></dl></div></section>
-
-<section class="say" id="reviews"><div class="wrap"><div class="head"><h2>מאות לקוחות מרוצות יעידו</h2><p>ברוך ה׳, התגובות לא מפסיקות להגיע.</p></div><ul>
-<li>״התכנית עשתה לנו את האירוע״</li><li>״כוללללן נהנו עד הגג, מהגדולה עד הקטנה״</li><li>״גם אלו שרגילות להסתכל מהצד נכנסו לזה בכל ההתלהבות״</li><li>״בת המצווה הייתה בעננים״</li><li>״המסר חזזק״</li><li>״מחכים לתכנית הבאה, כי כבר עשו אצלנו במשפחה את כולן״</li></ul></div></section>
-
-<section id="how"><div class="wrap"><div class="head"><h2>מההזמנה ועד האירוע</h2></div><ol class="steps">
-<li><h3>בוחרות</h3><p>תכנית, תאריך ונקודת איסוף קרובה.</p></li>
-<li><h3>משאירות פרטים</h3><p>שם, טלפון ומייל, הכול כאן בדף.</p></li>
-<li><h3>משלמות</h3><p>באשראי בעמוד מאובטח, או בהעברה בנקאית.</p></li>
-<li><h3>מקבלות מייל</h3><p>בתוך יום עסקים: דפי הסבר, קבצים להפעלה ותיאום האונקי.</p></li>
-<li><h3>אוספות אונקי</h3><p>לפני האירוע לוקחות מהנקודה שבחרת, ובסיומו מחזירות לשם.</p></li></ol></div></section>
-
-<section class="faq" id="faq"><div class="wrap"><h2>שאלות נפוצות</h2><div>
-<details open><summary>איך אדע איזו תכנית מתאימה לקהל שלי?</summary><p>צפי בטריילרים, ואם את עדיין מתלבטת לחצי על ״תקציר מורחב למייל״ ליד התכנית. תקבלי קישור אישי לקריאה, שפעיל לשבוע.</p></details>
-<details><summary>האם התכנית מתאימה גם לאורחות המבוגרות?</summary><p>כן. התכניות נבנו לאירוע משפחתי, עם שיתוף פעיל של הקהל בכל גיל.</p></details>
-<details><summary>מה מקבלים אחרי ההזמנה?</summary><p>בתוך יום עסקים נשלח אלייך מייל עם כל הקבצים להפעלת התכנית, ותיאום קבלת האונקי עם התכנית המלאה. השכרת האונקי כלולה במחיר.</p></details>
-<details><summary>איפה לוקחים את האונקי?</summary><p>ירושלים (הר נוף), בני ברק, בית שמש, קריית ספר, ביתר, אלעד, נתיבות ואחיסמך. לוקחים לפני האירוע ומחזירים לאותה נקודה בסיומו.</p></details>
-<details><summary>מתי התאריך שלי משוריין?</summary><p>לאחר ביצוע התשלום נשריין עבורך את התאריך, נתאם זמן להשכרת האונקי ונשלח את הקבצים להפעלת התכנית.</p></details>
-<details><summary>איך משלמים?</summary><p>בסיום ההזמנה כאן בדף: באשראי בעמוד המאובטח של סאמיט, או בהעברה בנקאית ושליחת אסמכתא במייל. הסכום המלא מוצג לפני התשלום.</p></details>
-<details><summary>הטריילר חסום אצלי בסינון. מה עושים?</summary><p>לחצי על ״הטריילר חסום? שלחו לי למייל״ ליד התכנית, ותקבלי קישור אישי לצפייה.</p></details></div></div></section>
-
-<section class="order" id="order"><div class="wrap"><div class="card wiz" id="wiz"><h2 id="wt" tabindex="-1">איזו תכנית תהיה אצלכן?</h2>
+<!--landing--><section class="order" id="order"><div class="wrap"><div class="card wiz" id="wiz"><h2 id="wt" tabindex="-1">איזו תכנית תהיה אצלכן?</h2>
 <ol class="dots" id="dots" aria-label="שלבי ההזמנה"><li>תכנית</li><li>מתי ואיפה</li><li>פרטים</li><li>תשלום</li></ol>
 <form id="f" novalidate>
 <div class="st"><div class="pick" id="picks" role="radiogroup" aria-labelledby="wt"></div>
@@ -164,24 +118,24 @@ if(self!==top&&/[?&]paid=1/.test(location.search)){document.documentElement.styl
 <div class="two"><div><label for="phone">טלפון</label><input id="phone" type="tel" dir="ltr" autocomplete="tel" maxlength="15"></div><div><label for="phone2">טלפון נוסף <small>(לא חובה)</small></label><input id="phone2" type="tel" dir="ltr" maxlength="15"></div></div>
 <label for="email">מייל, לשם יישלחו הקבצים</label><input id="email" type="email" dir="ltr" autocomplete="email" maxlength="120">
 <div class="two"><div><label for="street">רחוב ומספר בית</label><input id="street" autocomplete="street-address" maxlength="100"></div><div><label for="city">עיר</label><input id="city" autocomplete="address-level2" maxlength="50"></div></div>
-<label for="from">איך הגעת אלינו? <small>(לא חובה)</small></label><select id="from"><option value=""></option><option>מפה לאוזן</option><option>מקומון</option><option>עיתון</option><option>מיילים</option><option>אחר</option></select>
+<label for="from">איך הגעת אלינו? <small>(לא חובה)</small></label><select id="from"><option value=""></option><!--sources--></select>
 <div class="hp" aria-hidden="true"><input id="site2" tabindex="-1" autocomplete="off"></div></div>
 <div class="st" hidden><div class="sum" id="sum"></div><div id="demo" class="note" hidden><strong>הדמיה בלבד:</strong> כך ייראה חלון התשלום. ההזמנה לא נשמרת, אי אפשר להזין כרטיס ואין חיוב.</div>
 <div id="payarea" hidden><div class="tabs"><button type="button" id="tcard" aria-pressed="true">כרטיס אשראי</button><button type="button" id="tbank" aria-pressed="false">העברה בנקאית</button></div>
-<div id="pcard"><p id="pickhint" class="note"></p><div id="mock" hidden><div class="mbar"><span>הדמיה</span><bdi dir="ltr">pay.sumit.co.il</bdi></div><div class="min"><p class="mt">תשלום אל מילכה- צילום ועריכת וידאו</p><p class="mrow"><span id="mitem"></span><span>כמות 1</span><b id="msum"></b></p>
+<div id="pcard"><p id="pickhint" class="note"></p><div id="mock" hidden><div class="mbar"><span>הדמיה</span><bdi dir="ltr">pay.sumit.co.il</bdi></div><div class="min"><p class="mt">תשלום אל {{payee}}</p><p class="mrow"><span id="mitem"></span><span>כמות 1</span><b id="msum"></b></p>
 <div class="mf">שם מלא</div><div class="mf">כתובת מייל</div><p class="mh">כרטיס אשראי</p><div class="mf"><bdi dir="ltr">1234 1234 1234 1234</bdi></div><div class="two"><div class="mf">תוקף</div><div class="mf">3 ספרות</div></div><div class="mf">ת״ז בעל/ת הכרטיס</div>
-<button type="button" id="mpay"></button><p class="hint">מאובטח על ידי סאמיט</p></div></div><iframe id="pf" title="תשלום מאובטח בסאמיט" allow="payment"></iframe><p class="hint">התשלום מאובטח על ידי סאמיט, על שם ״מילכה- צילום ועריכת וידאו״. פרטי הכרטיס לא עוברים דרך האתר הזה. <a id="full">לא נטען? פתחי בעמוד מלא</a></p><button type="button" class="btn alt" id="paid">שילמתי, מה עכשיו?</button></div>
-<div id="pbank" hidden><p id="bank" class="bank"></p><p>אחרי ההעברה שלחי אסמכתא אל <a href="mailto:m0527155341@gmail.com" dir="ltr">m0527155341@gmail.com</a></p><button type="button" class="btn" id="sent">העברתי</button></div></div></div>
+<button type="button" id="mpay"></button><p class="hint">מאובטח על ידי סאמיט</p></div></div><iframe id="pf" title="תשלום מאובטח בסאמיט" allow="payment"></iframe><p class="hint">התשלום מאובטח על ידי סאמיט, על שם ״{{payee}}״. פרטי הכרטיס לא עוברים דרך האתר הזה. <a id="full">לא נטען? פתחי בעמוד מלא</a></p><button type="button" class="btn alt" id="paid">שילמתי, מה עכשיו?</button></div>
+<div id="pbank" hidden><p id="bank" class="bank"></p><p>אחרי ההעברה שלחי אסמכתא אל <a href="mailto:{{email}}" dir="ltr">{{email}}</a></p><button type="button" class="btn" id="sent">העברתי</button></div></div></div>
 <p id="msg" role="alert"></p>
 <div class="nav"><button type="button" class="btn alt" id="back">חזרה</button><button class="btn" id="next">ממשיכות</button></div></form>
-<div id="done" hidden><p id="donet"></p><p>שאלות? <bdi dir="ltr">052-7155341</bdi></p></div></div>
-<div class="card"><h3>מעדיפה לדבר? מילכה צפירה</h3><a class="tel" href="tel:+972527155341"><bdi dir="ltr">052-7155341</bdi></a>
-<p><strong>שעות מענה טלפוני</strong><br>ימים א׳ עד ה׳, <bdi dir="ltr">9:00–13:00</bdi><br>ימים א׳ וד׳ גם בערב, <bdi dir="ltr">19:00–22:00</bdi></p><p><a href="mailto:m0527155341@gmail.com" dir="ltr">m0527155341@gmail.com</a></p></div></div></section>
+<div id="done" hidden><p id="donet"></p><p>שאלות? <bdi dir="ltr">{{phone}}</bdi></p></div></div>
+<div class="card"><h3>מעדיפה לדבר? {{ownerFull}}</h3><a class="tel" href="tel:{{phoneIntl}}"><bdi dir="ltr">{{phone}}</bdi></a>
+<p><strong>שעות מענה טלפוני</strong><br><!--hours--></p><p><a href="mailto:{{email}}" dir="ltr">{{email}}</a></p></div></div></section>
 </main>
-<footer><div class="wrap"><span>מילכה צפירה, תכניות מסך לבת מצווה. בשמחות תמיד!</span><span>עיצוב המודעה: <bdi dir="ltr">rutish.co.il</bdi></span></div></footer>
-<div class="bar"><a class="btn" href="#order">להזמנת תכנית</a><a class="btn alt" href="tel:+972527155341">חיוג</a></div>
+<!--footer-->
+<div class="bar"><a class="btn" href="#order">להזמנת תכנית</a><a class="btn alt" href="tel:{{phoneIntl}}">חיוג</a></div>
 <dialog id="dlg" aria-labelledby="dt"><form id="mf" novalidate><h2 id="dt"></h2><p id="dp"></p>
-<fieldset><legend>על אילו תכניות?</legend><label><input type="checkbox" id="m-keter" value="keter">אל הכתר</label><label><input type="checkbox" id="m-shia" value="shia">שעת השיא</label><label><input type="checkbox" id="m-zehut" value="zehut">זכו(כי)ת מגדלת</label></fieldset>
+<fieldset><legend>על אילו תכניות?</legend><!--programs--></fieldset>
 <label for="mail">כתובת מייל (עדיף Gmail)</label><input id="mail" type="email" dir="ltr" autocomplete="email" required>
 <label for="mphone">טלפון <small>(לא חובה)</small></label><input id="mphone" type="tel" dir="ltr" autocomplete="tel" maxlength="15">
 <label class="ok"><input type="checkbox" id="mok">אפשר לחזור אליי בעניין התכניות</label>
@@ -191,12 +145,12 @@ if(self!==top&&/[?&]paid=1/.test(location.search)){document.documentElement.styl
 <script>
 {
 // כתובת ה-exec של Google Apps Script. כל עוד ריק, הכפתור מציע לשלוח בקשה במייל
-const SEND='https://script.google.com/macros/s/AKfycbx3Ip5EIvVAt7jxTt1Gja_kv9xSg-BR3UPK8gaMwjZiXLMHkS_qJEXFF6iZ25C3E5c5Ug/exec';
+const SEND='{{sendUrl}}';
 // קישורי תשלום ישירים ב-SUMIT, אחד לכל אפשרות. כל עוד ריק נפתח הקטלוג, והלקוחה בוחרת בו שוב
-const CATALOG='https://pay.sumit.co.il/8bq1ev/8bqmew/',PAY={keter:'',shia:'',shia2:'',zehut:'',zehut2:''};
-const P={keter:{n:'אל הכתר',c:'--peach',s:'תכנית אל הכתר'},shia:{n:'שעת השיא',c:'--pink',s:'שעת השיא',s2:'שעת השיא+ שילוב תמונות',add:'להוסיף נאום עם תמונות אישיות (בתוספת תשלום)',l:' + נאום ותמונות אישיות'},zehut:{n:'זכו(כי)ת מגדלת',c:'--sky',s:'זכוכית מגדלת',s2:'זכוכית מגדלת+ שילוב תמונות',add:'לשלב תמונות אישיות (בתוספת תשלום)',l:' + תמונות אישיות'}};
-const PRICE={keter:420,shia:420,shia2:620,zehut:420,zehut2:720};
-const SPOTS=['ירושלים (הר נוף)','בני ברק','בית שמש','קריית ספר','ביתר','אלעד','נתיבות','אחיסמך'];
+const CATALOG='{{payCatalog}}',PAY={{js.payLinks}};
+const P={{js.pagePrograms}};
+const PRICE={{js.prices}};
+const SPOTS={{js.spots}};
 const HEAD=['איזו תכנית תהיה אצלכן?','מתי ואיפה?','נעים להכיר!','נשאר רק התשלום'];
 const FIELDS=['day','name','phone','phone2','email','street','city','from'];
 const $=i=>document.getElementById(i),steps=[...document.querySelectorAll('.st')],msg=(s,el)=>{$('msg').textContent=s;el?.focus()};
@@ -204,7 +158,7 @@ let o={id:'',prog:'',add:false,spot:'',step:0};
 const keep=()=>{try{sessionStorage.setItem('order',JSON.stringify({...o,f:FIELDS.map(i=>$(i).value)}))}catch{}};
 const key=()=>o.prog+(o.add&&P[o.prog].add?'2':''),label=()=>P[o.prog].n+(o.add?P[o.prog].l||'':'');
 const post=async d=>(await fetch(SEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d)})).json();
-$('picks').innerHTML=Object.keys(P).map(k=>`<button type="button" role="radio" data-k="${k}" style="background:var(${P[k].c})">${document.querySelector(`[data-p=${k}]`).closest('li').querySelector('img').outerHTML.replace(/alt="[^"]*"/,'alt=""')}${P[k].n}</button>`).join('');
+$('picks').innerHTML=Object.keys(P).map(k=>`<button type="button" role="radio" data-k="${k}" style="background:var(${P[k].c})">${document.querySelector(`[data-p=${k}]`).closest('li').querySelector('img')?.outerHTML.replace(/alt="[^"]*"/,'alt=""')??''}${P[k].n}</button>`).join('');
 const showSpots=L=>$('spots').replaceChildren(...L.map(s=>{const b=document.createElement('button');b.type='button';b.textContent=s;return b}));showSpots(SPOTS);
 const n=new Date(),z=x=>String(x).padStart(2,'0');$('day').min=`${n.getFullYear()}-${z(n.getMonth()+1)}-${z(n.getDate())}`;
 const paint=()=>{$('picks').querySelectorAll('button').forEach(b=>b.setAttribute('aria-checked',b.dataset.k===o.prog));
@@ -235,26 +189,26 @@ $('tcard').addEventListener('click',()=>tab(false));$('tbank').addEventListener(
 $('f').addEventListener('submit',async e=>{e.preventDefault();if(o.step===3||$('next').disabled)return;const b=bad();if(b)return msg(b[0],b[1]&&$(b[1]));if(o.step<2)return go(o.step+1);
  if(!SEND)return pay();
  o.id||=crypto.randomUUID();keep();$('next').disabled=true;msg('שומרים את ההזמנה...');
- try{const d={type:'order',id:o.id,program:key(),spot:o.spot,website:$('site2').value};FIELDS.forEach(i=>d[i]=val(i));const a=await post(d);if(a.status==='ok'){test=!!a.test;if(Number.isInteger(a.sum)&&a.sum>0)PRICE[key()]=a.sum;pay(a.bank,a.pay)}else if(a.status==='taken'){const was=o.spot;o.spot='';go(1);msg(a.spots?.length?`אין אונקי פנוי ב${was} לתאריך הזה. נשאר מקום ב: ${a.spots.join(', ')}.`:'אין אונקי פנוי לתאריך הזה באף נקודה. אפשר להתקשר ונחפש פתרון: 052-7155341')}else msg(a.status==='invalid'?'אחד הפרטים לא תקין. בדקי שוב.':'לא הצלחנו לשמור את ההזמנה. נסי שוב, או התקשרי: 052-7155341')}
- catch{msg('אין תקשורת כרגע. הפרטים נשמרו כאן, נסי שוב או התקשרי: 052-7155341')}
+ try{const d={type:'order',id:o.id,program:key(),spot:o.spot,website:$('site2').value};FIELDS.forEach(i=>d[i]=val(i));const a=await post(d);if(a.status==='ok'){test=!!a.test;if(Number.isInteger(a.sum)&&a.sum>0)PRICE[key()]=a.sum;pay(a.bank,a.pay)}else if(a.status==='taken'){const was=o.spot;o.spot='';go(1);msg(a.spots?.length?`אין אונקי פנוי ב${was} לתאריך הזה. נשאר מקום ב: ${a.spots.join(', ')}.`:'אין אונקי פנוי לתאריך הזה באף נקודה. אפשר להתקשר ונחפש פתרון: {{phone}}')}else msg(a.status==='invalid'?'אחד הפרטים לא תקין. בדקי שוב.':'לא הצלחנו לשמור את ההזמנה. נסי שוב, או התקשרי: {{phone}}')}
+ catch{msg('אין תקשורת כרגע. הפרטים נשמרו כאן, נסי שוב או התקשרי: {{phone}}')}
  $('next').disabled=false});
 let ended=false;
 const finish=how=>{if(ended)return;ended=true;$('f').hidden=$('dots').hidden=true;$('pf').removeAttribute('src');$('done').hidden=false;$('wt').textContent='מזל טוב לכלת השמחה!';
- $('donet').textContent=how==='bank'?'ההזמנה נרשמה. אחרי שנקבל את האסמכתא נשריין את התאריך ונשלח מייל עם כל הקבצים.':'ההזמנה נרשמה. מילכה תוודא את התשלום, ובתוך יום עסקים יגיע מייל עם הקבצים ותיאום האונקי.';
+ $('donet').textContent=how==='bank'?'ההזמנה נרשמה. אחרי שנקבל את האסמכתא נשריין את התאריך ונשלח מייל עם כל הקבצים.':'ההזמנה נרשמה. {{owner}} תוודא את התשלום, ובתוך יום עסקים יגיע מייל עם הקבצים ותיאום האונקי.';
  if(test)$('donet').textContent='הניסיון עבר! התשלום המדומה אושר לבד, ותוך כדקה יגיעו המיילים עם אישור ההזמנה והקבצים.';
  if(!SEND)$('donet').textContent='הדמיה, לא נרשמה הזמנה ולא בוצע תשלום. כך תיראה ההודעה ללקוחה: '+$('donet').textContent;
  if(SEND&&o.id)post({type:'paid',id:o.id,how}).catch(()=>{});try{sessionStorage.removeItem('order')}catch{}$('wiz').scrollIntoView({block:'start'});$('wt').focus({preventScroll:true})};
 $('paid').addEventListener('click',()=>finish('card'));$('mpay').addEventListener('click',()=>finish('card'));$('sent').addEventListener('click',()=>finish('bank'));
 addEventListener('message',e=>{if(e.origin===location.origin&&e.source===$('pf').contentWindow&&e.data==='order-paid')finish('return')});
-const dlg=$('dlg'),boxes=[...dlg.querySelectorAll('fieldset [type=checkbox]')],say=(s,link)=>{$('mmsg').textContent=s;if(link){const a=document.createElement('a');a.href=link;a.textContent='m0527155341@gmail.com';a.dir='ltr';$('mmsg').append(' ',a)}};
+const dlg=$('dlg'),boxes=[...dlg.querySelectorAll('fieldset [type=checkbox]')],say=(s,link)=>{$('mmsg').textContent=s;if(link){const a=document.createElement('a');a.href=link;a.textContent='{{email}}';a.dir='ltr';$('mmsg').append(' ',a)}};
 // שני מסלולים: טריילר בקישור אישי בלי הגבלת זמן, ותקציר מורחב לשבוע
 const KIND={trailers:{one:'טריילר',h:'טריילר למייל',p:'נשלח לך קישור אישי לצפייה.'},summaries:{one:'תקציר מורחב',h:'תקציר מורחב למייל',p:'נשלח לך קישור אישי לקריאה, פעיל לשבוע.'}};let kind='summaries';
 document.querySelectorAll('[data-m],[data-t]').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.t||b.dataset.m;kind=b.dataset.t?'trailers':'summaries';$('dt').textContent=KIND[kind].h;$('dp').textContent=KIND[kind].p;boxes.forEach(x=>x.checked=v==='all'||x.value===v);say('');dlg.showModal();$('mail').focus()}));
 $('shut').addEventListener('click',()=>dlg.close());
-const SAID={sent:'נשלח! בדקי את תיבת המייל, וגם את תיקיית הספאם.',recent:'כבר שלחנו לכתובת הזאת ביממה האחרונה. בדקי גם בספאם.',partial:'חלק נשלח, ואת השאר מילכה תשלח לך אישית.',manual:'הבקשה התקבלה. מילכה תשלח לך את זה אישית.',invalid:'הכתובת לא תקינה. בדקי אותה ונסי שוב.'};const BAD=SAID.invalid;delete SAID.invalid;
+const SAID={sent:'נשלח! בדקי את תיבת המייל, וגם את תיקיית הספאם.',recent:'כבר שלחנו לכתובת הזאת ביממה האחרונה. בדקי גם בספאם.',partial:'חלק נשלח, ואת השאר {{owner}} תשלח לך אישית.',manual:'הבקשה התקבלה. {{owner}} תשלח לך את זה אישית.',invalid:'הכתובת לא תקינה. בדקי אותה ונסי שוב.'};const BAD=SAID.invalid;delete SAID.invalid;
 $('mf').addEventListener('submit',async e=>{e.preventDefault();const programs=boxes.filter(x=>x.checked).map(x=>x.value),mail=$('mail');
  if(!programs.length)return say('סמני לפחות תכנית אחת.');if(!mail.value.trim()||!mail.checkValidity()){mail.focus();return say(BAD)}
- const names=boxes.filter(x=>x.checked).map(x=>x.parentNode.textContent).join(', '),mailto='mailto:m0527155341@gmail.com?subject='+encodeURIComponent('בקשה ל'+KIND[kind].one)+'&body='+encodeURIComponent('אשמח לקבל '+KIND[kind].one+': '+names+'\nלכתובת: '+mail.value.trim());
+ const names=boxes.filter(x=>x.checked).map(x=>x.parentNode.textContent).join(', '),mailto='mailto:{{email}}?subject='+encodeURIComponent('בקשה ל'+KIND[kind].one)+'&body='+encodeURIComponent('אשמח לקבל '+KIND[kind].one+': '+names+'\nלכתובת: '+mail.value.trim());
  if(!SEND)return say('הבקשה לא נשלחה מהדף. אפשר לבקש במייל:',mailto);
  $('send').disabled=true;say('שולחים...');
  try{const r=await fetch(SEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({email:mail.value.trim(),[kind]:programs,phone:$('mphone').value.trim(),consent:$('mok').checked,website:$('website').value})});

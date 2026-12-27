@@ -1,6 +1,6 @@
 /* הדף האישי של נציגה. הקישור: /rep/#<חתימה>.<מזהה הנקודה>. מה שאחרי # לא נשלח לשרת האתר.
    הסקריפט בודק את החתימה בכל פעולה, ומחזיר רק הזמנות ששולמו בנקודה הזו. #demo פותח הדגמה */
-const SEND = 'https://script.google.com/macros/s/AKfycbx3Ip5EIvVAt7jxTt1Gja_kv9xSg-BR3UPK8gaMwjZiXLMHkS_qJEXFF6iZ25C3E5c5Ug/exec';
+const SEND = '{{sendUrl}}';
 const $ = (i) => document.getElementById(i),
   e = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 let D = null,
@@ -14,6 +14,8 @@ let D = null,
   shown = '';
 /* ---------- הדגמה, עם נתונים בדויים ---------- */
 const demo = (() => {
+  const PN = (i) => ((L) => L[i % L.length])({{js.names}}),
+    SN = (i) => ((L) => L[i % L.length])({{js.spots}});
   const day = (n) => {
     const d = new Date();
     d.setDate(d.getDate() + n);
@@ -21,32 +23,32 @@ const demo = (() => {
   };
   const O = (id, name, n, program, unit, onki) => ({ id, name, phone: '050555010' + id, day: day(n), program, unit, onki });
   let L = [
-    O('1', 'חנה ביטון', -4, 'אל הכתר', 'א1', 'אצל הלקוחה'),
-    O('2', 'מרים פרץ', 1, 'שעת השיא', 'א2', ''),
-    O('3', 'שרה כהן', 6, 'אל הכתר', '', ''),
-    O('4', 'לאה גולן', 3, 'זכו(כי)ת מגדלת', 'א3', 'אצל הלקוחה'),
-    O('5', 'אסתר מזרחי', 30, 'שעת השיא', 'א2', ''),
+    O('1', 'חנה ביטון', -4, PN(0), 'א1', 'אצל הלקוחה'),
+    O('2', 'מרים פרץ', 1, PN(1), 'א2', ''),
+    O('3', 'שרה כהן', 6, PN(0), '', ''),
+    O('4', 'לאה גולן', 3, PN(2), 'א3', 'אצל הלקוחה'),
+    O('5', 'אסתר מזרחי', 30, PN(1), 'א2', ''),
   ];
   const T = [
-      { id: 'p5', name: 'פנינה, אלעד', mail: true },
-      { id: 'p4', name: 'יהודית, ביתר', mail: false },
+      { id: 'p5', name: 'פנינה, ' + SN(5), mail: true },
+      { id: 'p4', name: 'יהודית, ' + SN(4), mail: false },
     ],
     K = (id, h, mine, who, level, text, state, reply) => ({ id, at: Date.now() - h * 36e5, mine, who, level, text, state, reply: reply || '' });
   let asks = [
-    K('k1', 2, false, 'פנינה, אלעד', 'דחופה', 'יש אצלך אונקי פנוי של "שעת השיא" ליום שלישי?', 'פתוחה'),
-    K('k2', 20, true, 'מילכה', 'רגילה', 'אפשר לקבל עוד אונקי אחד לחודש הבא?', 'פתוחה'),
-    K('k3', 70, true, 'מילכה', 'דחופה מאוד', 'לקוחה מחכה אצלי והאונקי לא נפתח.', 'טופלה', 'דיברתי איתה, והקבצים נשלחו אליה שוב.'),
+    K('k1', 2, false, 'פנינה, ' + SN(5), 'דחופה', 'יש אצלך אונקי פנוי של "' + PN(1) + '" ליום שלישי?', 'פתוחה'),
+    K('k2', 20, true, '{{owner}}', 'רגילה', 'אפשר לקבל עוד אונקי אחד לחודש הבא?', 'פתוחה'),
+    K('k3', 70, true, '{{owner}}', 'דחופה מאוד', 'לקוחה מחכה אצלי והאונקי לא נפתח.', 'טופלה', 'דיברתי איתה, והקבצים נשלחו אליה שוב.'),
   ];
   return (a, d) => {
     const o = L.find((o) => o.id === d.id),
       k = asks.find((k) => k.id === d.id);
-    if (a === 'ask') asks.unshift(K(d.id, 0, true, T.find((t) => t.id === d.to)?.name || 'מילכה', d.level, d.text, 'פתוחה'));
+    if (a === 'ask') asks.unshift(K(d.id, 0, true, T.find((t) => t.id === d.to)?.name || '{{owner}}', d.level, d.text, 'פתוחה'));
     if (a === 'askDone') Object.assign(k, { state: k.mine ? 'בוטלה' : 'טופלה', reply: d.reply || '' });
     if (a === 'out') o.onki = 'אצל הלקוחה';
     if (a === 'undo') o.onki = '';
     if (a === 'back') o.gone = true;
     if (a === 'reopen') Object.assign(o, { gone: false, onki: d.out ? 'אצל הלקוחה' : '' });
-    return { point: 'בני ברק', rep: 'דינה', today: day(0), asks: asks.map((k) => ({ ...k })), to: T, list: L.filter((o) => !o.gone).map((o) => ({ ...o })) };
+    return { point: SN(1), rep: 'דינה', today: day(0), asks: asks.map((k) => ({ ...k })), to: T, list: L.filter((o) => !o.gone).map((o) => ({ ...o })) };
   };
 })();
 const call = async (a, d) => {
@@ -133,7 +135,7 @@ const when = (d) =>
   ')';
 const item = (o) => {
   const B = (a, t, c) => `<button type="button" class="${c || ''}" data-a="${a}" data-id="${e(o.id)}">${t}</button>`;
-  return `<article class="o"><h3>${e(o.name)}</h3><p><b>${when(o.day)}</b></p><p>${e(o.program)}</p><p>${o.unit ? `אונקי <b>${e(o.unit)}</b>` : 'עוד לא נקבע אונקי. מילכה מטפלת בזה.'}</p><div class="acts">${
+  return `<article class="o"><h3>${e(o.name)}</h3><p><b>${when(o.day)}</b></p><p>${e(o.program)}</p><p>${o.unit ? `אונקי <b>${e(o.unit)}</b>` : 'עוד לא נקבע אונקי. {{owner}} מטפלת בזה.'}</p><div class="acts">${
     o.onki || far(o.day) < 0
       ? B('back', 'האונקי חזר, הכול תקין') + B('fault', 'חזר עם תקלה', 'q h') + (o.onki ? B('undoOut', 'עוד לא נמסר', 'q h') : '')
       : B('out', 'האונקי נמסר ללקוחה')
@@ -230,7 +232,7 @@ const A = {
       'שליחה וסימון שחזר',
       () => {
         const t = need('צריך לכתוב מה התקלה');
-        return t && send('back', { id: o.id, problem: t }, 'התקלה נרשמה ומילכה תטפל בה, תודה');
+        return t && send('back', { id: o.id, problem: t }, 'התקלה נרשמה ו{{owner}} תטפל בה, תודה');
       },
     ),
   /* המזהה נשמר בטיוטה, ולכן ניסיון חוזר אחרי תקלת תקשורת לא פותח פנייה כפולה */
@@ -238,7 +240,7 @@ const A = {
     draft.id ||= crypto.randomUUID();
     box(
       'פתיחת פנייה',
-      `<label for="to">אל מי?</label><select id="to"><option value="מילכה">מילכה</option>${D.to.map((p) => `<option value="${e(p.id)}"${p.id === draft.to ? ' selected' : ''}>${e(p.name)}</option>`).join('')}</select><p class="hint" id="th" hidden>אין לה מייל במערכת, והיא תראה את הפנייה רק כשתיכנס לדף שלה.</p><fieldset><legend>כמה זה דחוף?</legend>${LEVELS.map(([l, x]) => `<label class="lv"><input type="radio" name="lv" value="${l}"${l === (draft.level || 'רגילה') ? ' checked' : ''}><span>${l}<small>${x}</small></span></label>`).join('')}</fieldset>` +
+      `<label for="to">אל מי?</label><select id="to"><option value="{{owner}}">{{owner}}</option>${D.to.map((p) => `<option value="${e(p.id)}"${p.id === draft.to ? ' selected' : ''}>${e(p.name)}</option>`).join('')}</select><p class="hint" id="th" hidden>אין לה מייל במערכת, והיא תראה את הפנייה רק כשתיכנס לדף שלה.</p><fieldset><legend>כמה זה דחוף?</legend>${LEVELS.map(([l, x]) => `<label class="lv"><input type="radio" name="lv" value="${l}"${l === (draft.level || 'רגילה') ? ' checked' : ''}><span>${l}<small>${x}</small></span></label>`).join('')}</fieldset>` +
         TEXT('מה קרה, או מה צריך?', 1000, draft.text),
       'שליחה',
       async () => {
@@ -305,7 +307,7 @@ const start = () => {
   } catch (x) {
     key = null;
   }
-  if (!key) return stop('הקישור לא שלם', 'כדאי לפתוח שוב את הקישור מהמייל, או לבקש ממילכה קישור חדש.');
+  if (!key) return stop('הקישור לא שלם', 'כדאי לפתוח שוב את הקישור מהמייל, או לבקש מ{{owner}} קישור חדש.');
   $('h').textContent = 'טוענים...';
   $('s').textContent = '';
   go();

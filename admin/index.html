@@ -417,13 +417,15 @@ const demo = (() => {
     },
     il = (d) => d.split('-').reverse().join('/'),
     ago = (h) => Date.now() - h * 36e5;
-  const programs = {
-    keter: { name: 'אל הכתר', price: 420 },
-    shia: { name: 'שעת השיא', price: 420 },
-    shia2: { name: 'שעת השיא + נאום ותמונות אישיות', price: 620, personal: true },
-    zehut: { name: 'זכו(כי)ת מגדלת', price: 420 },
-    zehut2: { name: 'זכו(כי)ת מגדלת + תמונות אישיות', price: 720, personal: true },
-  };
+  const programs = {"keter": {"name": "אל הכתר", "price": 420}, "shia": {"name": "שעת השיא", "price": 420}, "shia2": {"name": "שעת השיא + נאום ותמונות אישיות", "price": 620, "personal": true}, "zehut": {"name": "זכו(כי)ת מגדלת", "price": 420}, "zehut2": {"name": "זכו(כי)ת מגדלת + תמונות אישיות", "price": 720, "personal": true}};
+  /* הנתונים הבדויים נבנים מהתכניות ומהנקודות של הלקוח: K0 היא תכנית לפי מספר, KP עם תוספת אישית, SP נקודה */
+  const spotNames = ["ירושלים (הר נוף)", "בני ברק", "בית שמש", "קריית ספר", "ביתר", "אלעד", "נתיבות", "אחיסמך"],
+    base = Object.keys(programs).filter((k) => !k.endsWith('2')),
+    K0 = (i) => base[i % base.length],
+    KP = (i) => (programs[K0(i) + '2'] ? K0(i) + '2' : Object.keys(programs).find((k) => k.endsWith('2')) || K0(i)),
+    N0 = (i) => programs[K0(i)].name,
+    SP = (i) => spotNames[i % spotNames.length],
+    KS = (...L) => [...new Set(L.map(K0))].join(',');
   let n = 0;
   const O = (name, key, d, spot, pay, content, onki, unit, at, x) => ({
     id: 'demo-' + ++n,
@@ -453,18 +455,19 @@ const demo = (() => {
     ...x,
   });
   const orders = [
-    O('רחל לוי', 'keter', 5, 'בני ברק', 'reported', '', '', '', 20),
-    O('שרה כהן', 'shia2', 9, 'ביתר', 'paid', 'ממתין לתמונות', '', 'א5', 150),
-    O('מרים פרץ', 'zehut', 3, 'אלעד', 'paid', 'נשלח', '', 'א4', 200),
-    O('חנה ביטון', 'keter', -8, 'בני ברק', 'paid', 'נשלח', 'אצל הלקוחה', 'א1', 400),
-    O('אסתר מזרחי', 'shia', 20, 'בית שמש', 'waiting', '', '', '', 90),
-    O('לאה גולן', 'zehut2', 12, 'בני ברק', 'paid', 'בעריכה', '', 'א2', 260),
-    O('תמר שגב', 'shia', -9, 'אלעד', 'paid', 'נשלח', 'הוחזר', 'א4', 500),
+    O('רחל לוי', K0(0), 5, SP(1), 'reported', '', '', '', 20),
+    O('שרה כהן', KP(1), 9, SP(4), 'paid', 'ממתין לתמונות', '', 'א5', 150),
+    O('מרים פרץ', K0(2), 3, SP(5), 'paid', 'נשלח', '', 'א4', 200),
+    O('חנה ביטון', K0(0), -8, SP(1), 'paid', 'נשלח', 'אצל הלקוחה', 'א1', 400),
+    O('אסתר מזרחי', K0(1), 20, SP(2), 'waiting', '', '', '', 90),
+    O('לאה גולן', KP(2), 12, SP(1), 'paid', 'בעריכה', '', 'א2', 260),
+    O('תמר שגב', K0(1), -9, SP(5), 'paid', 'נשלח', 'הוחזר', 'א4', 500),
   ];
   const who = ['נעמה', 'רבקה', 'דבורה', 'יעל', 'מיכל', 'שולמית', 'אפרת', 'הדסה'],
-    src = ['מפה לאוזן', 'מפה לאוזן', 'מקומון', 'עיתון', 'מפה לאוזן', 'מיילים', ''],
-    spots = ['בני ברק', 'ירושלים (הר נוף)', 'בית שמש', 'אלעד', 'ביתר'],
-    kinds = ['keter', 'shia', 'keter', 'zehut', 'shia2', 'keter', 'shia', 'zehut2'];
+    SRC = ["מפה לאוזן", "מקומון", "עיתון", "מיילים", "אחר"],
+    src = [0, 0, 1, 2, 0, 3, -1].map((i) => (i < 0 ? '' : SRC[i % SRC.length])),
+    spots = [SP(1), SP(0), SP(2), SP(5), SP(4)],
+    kinds = [K0(0), K0(1), K0(0), K0(2), KP(1), K0(0), K0(1), KP(2)];
   [2, 4, 3, 5, 4, 6, 5, 7, 6, 8, 7, 3].forEach((c, m) => {
     for (let i = 0; i < c; i++) {
       const back = (11 - m) * 30 + 3 + i * 3,
@@ -490,7 +493,7 @@ const demo = (() => {
     if (o.pay === 'paid') o.paidAt = o.at + 36e5;
     if (i < 7) o.from = src[i];
   });
-  const points = ['ירושלים (הר נוף)', 'בני ברק', 'בית שמש', 'קריית ספר', 'ביתר', 'אלעד', 'נתיבות', 'אחיסמך'].map((name, i) => ({
+  const points = spotNames.map((name, i) => ({
     id: 'p' + i,
     name,
     rep: ['', 'דינה', '', '', 'יהודית', 'פנינה', '', ''][i],
@@ -502,11 +505,11 @@ const demo = (() => {
     link: 'https:/' + '/example.com/',
   }));
   const units = [
-    ['א1', 'בני ברק', 'keter'],
-    ['א2', 'בני ברק', 'shia,zehut'],
-    ['א3', 'בני ברק', 'keter,shia,zehut'],
-    ['א4', 'אלעד', 'shia,zehut'],
-    ['א5', 'ביתר', 'keter,shia,zehut'],
+    ['א1', SP(1), K0(0)],
+    ['א2', SP(1), KS(1, 2)],
+    ['א3', SP(1), KS(0, 1, 2)],
+    ['א4', SP(5), KS(1, 2)],
+    ['א5', SP(4), KS(0, 1, 2)],
   ].map(([id, point, programs]) => ({ id, point, programs, state: 'תקין', notes: '' }));
   const L = (id, name, phone, email, source, program, stage, x) => ({
     id,
@@ -525,10 +528,10 @@ const demo = (() => {
     ...x,
   });
   const leads = [
-    L('l1', '', '', 'demo20@example.com', 'תקציר מהדף', 'אל הכתר', 'חדשה'),
-    L('l2', 'רחל לוי', '0505550101', 'demo1@example.com', 'טריילר מהדף', 'אל הכתר', 'הזמינה', { order: 'demo-1' }),
-    L('l4', 'מלכה דיין', '', 'demo21@example.com', 'טריילר מהדף', 'שעת השיא', 'חדשה', { consent: 'כן', at: ago(30) }),
-    L('l3', 'יעל אדלר', '0505550230', '', 'טלפון', 'שעת השיא', 'מתלבטת', { next: day(0), notes: 'רוצה להתייעץ עם המשפחה' }),
+    L('l1', '', '', 'demo20@example.com', 'תקציר מהדף', N0(0), 'חדשה'),
+    L('l2', 'רחל לוי', '0505550101', 'demo1@example.com', 'טריילר מהדף', N0(0), 'הזמינה', { order: 'demo-1' }),
+    L('l4', 'מלכה דיין', '', 'demo21@example.com', 'טריילר מהדף', N0(1), 'חדשה', { consent: 'כן', at: ago(30) }),
+    L('l3', 'יעל אדלר', '0505550230', '', 'טלפון', N0(1), 'מתלבטת', { next: day(0), notes: 'רוצה להתייעץ עם המשפחה' }),
   ];
   orders.slice(7).forEach((o, i) => {
     if (i % 2)
@@ -536,14 +539,15 @@ const demo = (() => {
         L('h' + i, o.name, o.phone, o.email, 'טריילר מהדף', o.program, 'הזמינה', { order: o.id, at: o.at - 48 * 36e5 }),
       );
     if (i % 3 === 0)
-      leads.unshift(L('g' + i, '', '', 'demo-g' + i + '@example.com', 'תקציר מהדף', 'שעת השיא', 'חדשה', { at: o.at }));
+      leads.unshift(L('g' + i, '', '', 'demo-g' + i + '@example.com', 'תקציר מהדף', N0(1), 'חדשה', { at: o.at }));
   });
   const K = (id, h, from, to, level, text, state, reply) => ({ id, at: ago(h), from, to, level, text, state, reply, doneAt: reply ? ago(h - 2) : 0, doneBy: '' });
+  const PT = (i) => points[i % points.length].id;
   const asks = [
-    K('k1', 1, 'p1', 'מילכה', 'דחופה מאוד', 'לקוחה מחכה אצלי והאונקי לא נפתח.', 'פתוחה', ''),
-    K('k2', 20, 'p4', 'מילכה', 'רגילה', 'אפשר לקבל עוד אונקי אחד לחודש הבא?', 'פתוחה', ''),
-    K('k3', 5, 'p5', 'p1', 'דחופה', 'יש אצלך אונקי פנוי של "שעת השיא" ליום שלישי?', 'פתוחה', ''),
-    K('k4', 70, 'p1', 'מילכה', 'רגילה', 'מתי מגיעים האונקים החדשים?', 'טופלה', 'ביום ראשון בבוקר.'),
+    K('k1', 1, PT(1), 'מילכה', 'דחופה מאוד', 'לקוחה מחכה אצלי והאונקי לא נפתח.', 'פתוחה', ''),
+    K('k2', 20, PT(4), 'מילכה', 'רגילה', 'אפשר לקבל עוד אונקי אחד לחודש הבא?', 'פתוחה', ''),
+    K('k3', 5, PT(5), PT(1), 'דחופה', 'יש אצלך אונקי פנוי של "' + N0(1) + '" ליום שלישי?', 'פתוחה', ''),
+    K('k4', 70, PT(1), 'מילכה', 'רגילה', 'מתי מגיעים האונקים החדשים?', 'טופלה', 'ביום ראשון בבוקר.'),
   ];
   const nm = (id) => {
     const p = points.find((p) => p.id === id);
@@ -1407,8 +1411,8 @@ const V = {
           `<div class="br"><div class="nm">${h || ''}<span>${e(n)}</span></div><button class="bx" ${v ? `data-a="pick" data-v="${e(to)}"` : 'disabled'} data-tip="${e(tip || f(v))}" data-l="${e(n)}" aria-label="${e(n)}: ${e(tip || f(v))}"><i style="width:${(v / m) * 78}%"></i><b>${f(v)}</b></button></div>`,
       ).join('');
     };
-    const pr = ['keter', 'shia', 'zehut']
-      .filter((k) => S.programs[k])
+    const pr = Object.keys(S.programs)
+      .filter((k) => !k.endsWith('2'))
       .map((k) => {
         const L = P.filter((o) => o.key.replace('2', '') === k),
           x = L.filter((o) => o.personal).length;
@@ -2209,7 +2213,7 @@ const compose = ({ to, name, id, kind, T, first, D, hint, sent = '' }) => {
     say('המייל מוכן ב-Gmail. הוא יישלח רק אחרי לחיצה על שליחה שם.');
   };
 };
-const SITE = 'https:/' + '/hall-aleinu.netlify.app/';
+const SITE = "https://hall-aleinu.netlify.app/";
 const A = {
   span: (d) => {
     span = +d.v;
@@ -2547,7 +2551,7 @@ const A = {
     const o = S.orders.find((o) => o.id === d.edit),
       l = S.leads.find((l) => l.id === d.lead) || {},
       c = d.id && customer(d.id),
-      k = l.id ? progOf(l.program) : 'keter',
+      k = l.id ? progOf(l.program) : Object.keys(S.programs)[0],
       v = o ||
         (c && {
           name: c.names[0],

@@ -193,10 +193,10 @@ if(self!==top&&/[?&]paid=1/.test(location.search)){document.documentElement.styl
 // כתובת ה-exec של Google Apps Script. כל עוד ריק, הכפתור מציע לשלוח בקשה במייל
 const SEND='https://script.google.com/macros/s/AKfycbx3Ip5EIvVAt7jxTt1Gja_kv9xSg-BR3UPK8gaMwjZiXLMHkS_qJEXFF6iZ25C3E5c5Ug/exec';
 // קישורי תשלום ישירים ב-SUMIT, אחד לכל אפשרות. כל עוד ריק נפתח הקטלוג, והלקוחה בוחרת בו שוב
-const CATALOG='https://pay.sumit.co.il/8bq1ev/8bqmew/',PAY={keter:'',shia:'',shia2:'',zehut:'',zehut2:''};
-const P={keter:{n:'אל הכתר',c:'--peach',s:'תכנית אל הכתר'},shia:{n:'שעת השיא',c:'--pink',s:'שעת השיא',s2:'שעת השיא+ שילוב תמונות',add:'להוסיף נאום עם תמונות אישיות (בתוספת תשלום)',l:' + נאום ותמונות אישיות'},zehut:{n:'זכו(כי)ת מגדלת',c:'--sky',s:'זכוכית מגדלת',s2:'זכוכית מגדלת+ שילוב תמונות',add:'לשלב תמונות אישיות (בתוספת תשלום)',l:' + תמונות אישיות'}};
-const PRICE={keter:420,shia:420,shia2:620,zehut:420,zehut2:720};
-const SPOTS=['ירושלים (הר נוף)','בני ברק','בית שמש','קריית ספר','ביתר','אלעד','נתיבות','אחיסמך'];
+const CATALOG='https://pay.sumit.co.il/8bq1ev/8bqmew/',PAY={"keter": "", "shia": "", "shia2": "", "zehut": "", "zehut2": ""};
+const P={"keter": {"n": "אל הכתר", "c": "--peach", "s": "תכנית אל הכתר"}, "shia": {"n": "שעת השיא", "c": "--pink", "s": "שעת השיא", "s2": "שעת השיא+ שילוב תמונות", "add": "להוסיף נאום עם תמונות אישיות (בתוספת תשלום)", "l": " + נאום ותמונות אישיות"}, "zehut": {"n": "זכו(כי)ת מגדלת", "c": "--sky", "s": "זכוכית מגדלת", "s2": "זכוכית מגדלת+ שילוב תמונות", "add": "לשלב תמונות אישיות (בתוספת תשלום)", "l": " + תמונות אישיות"}};
+const PRICE={"keter": 420, "shia": 420, "shia2": 620, "zehut": 420, "zehut2": 720};
+const SPOTS=["ירושלים (הר נוף)", "בני ברק", "בית שמש", "קריית ספר", "ביתר", "אלעד", "נתיבות", "אחיסמך"];
 const HEAD=['איזו תכנית תהיה אצלכן?','מתי ואיפה?','נעים להכיר!','נשאר רק התשלום'];
 const FIELDS=['day','name','phone','phone2','email','street','city','from'];
 const $=i=>document.getElementById(i),steps=[...document.querySelectorAll('.st')],msg=(s,el)=>{$('msg').textContent=s;el?.focus()};
@@ -204,7 +204,7 @@ let o={id:'',prog:'',add:false,spot:'',step:0};
 const keep=()=>{try{sessionStorage.setItem('order',JSON.stringify({...o,f:FIELDS.map(i=>$(i).value)}))}catch{}};
 const key=()=>o.prog+(o.add&&P[o.prog].add?'2':''),label=()=>P[o.prog].n+(o.add?P[o.prog].l||'':'');
 const post=async d=>(await fetch(SEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d)})).json();
-$('picks').innerHTML=Object.keys(P).map(k=>`<button type="button" role="radio" data-k="${k}" style="background:var(${P[k].c})">${document.querySelector(`[data-p=${k}]`).closest('li').querySelector('img').outerHTML.replace(/alt="[^"]*"/,'alt=""')}${P[k].n}</button>`).join('');
+$('picks').innerHTML=Object.keys(P).map(k=>`<button type="button" role="radio" data-k="${k}" style="background:var(${P[k].c})">${document.querySelector(`[data-p=${k}]`).closest('li').querySelector('img')?.outerHTML.replace(/alt="[^"]*"/,'alt=""')??''}${P[k].n}</button>`).join('');
 const showSpots=L=>$('spots').replaceChildren(...L.map(s=>{const b=document.createElement('button');b.type='button';b.textContent=s;return b}));showSpots(SPOTS);
 const n=new Date(),z=x=>String(x).padStart(2,'0');$('day').min=`${n.getFullYear()}-${z(n.getMonth()+1)}-${z(n.getDate())}`;
 const paint=()=>{$('picks').querySelectorAll('button').forEach(b=>b.setAttribute('aria-checked',b.dataset.k===o.prog));

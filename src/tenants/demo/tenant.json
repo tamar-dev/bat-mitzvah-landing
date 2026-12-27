@@ -1,0 +1,36 @@
+{
+  "brand": "במה ניידת",
+  "owner": "נועם",
+  "ownerFull": "נועם לדוגמה",
+  "title": "הפעלות לאירועים",
+  "phone": "050-5550100",
+  "phoneIntl": "+972505550100",
+  "email": "demo@example.com",
+  "payee": "במה ניידת, עסק לדוגמה",
+  "site": "https://example.com/",
+  "sendUrl": "",
+  "payCatalog": "https://example.com/",
+  "meta": {
+    "search": "עסק לדוגמה: הפעלות לאירועים.",
+    "description": "עסק לדוגמה, לבדיקת המערכת.",
+    "share": "עסק לדוגמה, לבדיקת המערכת."
+  },
+  "theme": {
+    "blue": "#17695c",
+    "deep": "#0f3f38",
+    "red": "#a8480f",
+    "pink": "#f6d9b8",
+    "peach": "#d5ebc8",
+    "sky": "#c9e6e4",
+    "ink": "#22302d",
+    "soft": "#52625e"
+  },
+  "nav": [["#programs", "ההפעלות"], ["#order", "יצירת קשר"]],
+  "sources": ["המלצה", "עיתון", "אחר"],
+  "spots": ["חיפה", "עפולה", "טבריה"],
+  "programs": [
+    { "key": "quiz", "name": "החידון הגדול", "payName": "החידון הגדול", "color": "peach", "price": 350 },
+    { "key": "journey", "name": "מסע בזמן", "payName": "מסע בזמן", "color": "sky", "price": 480,
+      "addon": { "price": 640, "ask": "להוסיף סרטון אישי (בתוספת תשלום)", "label": "סרטון אישי", "payName": "מסע בזמן וסרטון אישי" } }
+  ]
+}

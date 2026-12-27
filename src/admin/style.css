@@ -147,10 +147,8 @@ dialog::backdrop { background: #0d1734aa; }
 /* ---------- תמונות התכניות ---------- */
 .im { background-size: cover; background-position: center; }
 .im.k { width: 72px; height: 54px; border-radius: 8px; flex: none; }
-.im.hero-pic { background-image: url(hero.webp); }
-.keter { background-image: url(keter.webp); }
-.shia { background-image: url(shia.webp); }
-.zehut { background-image: url(zehut.webp); }
+.im.hero-pic { background-image: url(admin-hero.webp); }
+/*program-images*/
 
 /* ---------- היום ---------- */
 .top p { margin: -10px 0 0; color: var(--soft); }

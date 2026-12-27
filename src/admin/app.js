@@ -1,5 +1,5 @@
 /* ---------- חיבור: באתר פונים לסקריפט ב-fetch. בהדגמה הכול קורה בדפדפן, עם נתונים בדויים ---------- */
-const SEND = 'https://script.google.com/macros/s/AKfycbx3Ip5EIvVAt7jxTt1Gja_kv9xSg-BR3UPK8gaMwjZiXLMHkS_qJEXFF6iZ25C3E5c5Ug/exec';
+const SEND = '{{sendUrl}}';
 const server = async (fn, ...a) => {
   if (isDemo) return demo(...a);
   const r = await (
@@ -356,7 +356,7 @@ let page = 0;
 const LEVEL = { רגילה: 'o', דחופה: 'w', 'דחופה מאוד': 'h' },
   askTag = (k) => tag(k.level, LEVEL[k.level] || 'o');
 const askRow = (k) =>
-  `<div class="iss"><div><b>${e(k.fromName)}</b>${askTag(k)}<p>אל ${e(k.toName)}, ${when(k.at)}${k.state === 'פתוחה' ? '' : '. ' + e(k.state) + ' ב-' + when(k.doneAt)}</p><p class="say">${e(k.text)}</p>${k.reply ? `<p class="say"><b>המענה:</b>${e(k.reply)}</p>` : ''}</div>${k.state === 'פתוחה' ? `<button class="${k.to === 'מילכה' ? '' : 'q'}" data-a="answer" data-id="${e(k.id)}">מענה</button>` : ''}</div>`;
+  `<div class="iss"><div><b>${e(k.fromName)}</b>${askTag(k)}<p>אל ${e(k.toName)}, ${when(k.at)}${k.state === 'פתוחה' ? '' : '. ' + e(k.state) + ' ב-' + when(k.doneAt)}</p><p class="say">${e(k.text)}</p>${k.reply ? `<p class="say"><b>המענה:</b>${e(k.reply)}</p>` : ''}</div>${k.state === 'פתוחה' ? `<button class="${k.to === '{{owner}}' ? '' : 'q'}" data-a="answer" data-id="${e(k.id)}">מענה</button>` : ''}</div>`;
 const askList = () => {
   if (!S.asks?.length) return '';
   const n = Object.keys(LEVEL),
@@ -580,8 +580,8 @@ const V = {
           `<div class="br"><div class="nm">${h || ''}<span>${e(n)}</span></div><button class="bx" ${v ? `data-a="pick" data-v="${e(to)}"` : 'disabled'} data-tip="${e(tip || f(v))}" data-l="${e(n)}" aria-label="${e(n)}: ${e(tip || f(v))}"><i style="width:${(v / m) * 78}%"></i><b>${f(v)}</b></button></div>`,
       ).join('');
     };
-    const pr = ['keter', 'shia', 'zehut']
-      .filter((k) => S.programs[k])
+    const pr = Object.keys(S.programs)
+      .filter((k) => !k.endsWith('2'))
       .map((k) => {
         const L = P.filter((o) => o.key.replace('2', '') === k),
           x = L.filter((o) => o.personal).length;
@@ -1333,7 +1333,7 @@ const compose = ({ to, name, id, kind, T, first, D, hint, sent = '' }) => {
         first,
       ).replace('<label>', '<label class="w">') +
       F('subject', 'נושא', put(T[first].subject, D)).replace('<label>', '<label class="w">') +
-      `<label class="w">תוכן<textarea id="f-body" name="body" rows="9">${e(put(T[first].body, D) + SIGN)}</textarea></label><p class="w note" id="dup" hidden>תזכורת בנושא הזה כבר נשלחה אליה. כדאי לבדוק ביומן לפני ששולחים שוב.</p><p class="w hint">${S.mail ? 'המייל יישלח מיד מהמערכת ויירשם ביומן. תשובה שלה תגיע לתיבה של מילכה.' : 'המייל ייפתח ב-Gmail, ושם לוחצים על שליחה.'} ${hint}</p>`,
+      `<label class="w">תוכן<textarea id="f-body" name="body" rows="9">${e(put(T[first].body, D) + SIGN)}</textarea></label><p class="w note" id="dup" hidden>תזכורת בנושא הזה כבר נשלחה אליה. כדאי לבדוק ביומן לפני ששולחים שוב.</p><p class="w hint">${S.mail ? 'המייל יישלח מיד מהמערכת ויירשם ביומן. תשובה שלה תגיע לתיבה של {{owner}}.' : 'המייל ייפתח ב-Gmail, ושם לוחצים על שליחה.'} ${hint}</p>`,
     '',
     {},
     S.mail ? 'שליחת המייל' : 'פתיחה ב-Gmail',
@@ -1382,7 +1382,7 @@ const compose = ({ to, name, id, kind, T, first, D, hint, sent = '' }) => {
     say('המייל מוכן ב-Gmail. הוא יישלח רק אחרי לחיצה על שליחה שם.');
   };
 };
-const SITE = 'https:/' + '/hall-aleinu.netlify.app/';
+const SITE = {{js.site}};
 const A = {
   span: (d) => {
     span = +d.v;
@@ -1720,7 +1720,7 @@ const A = {
     const o = S.orders.find((o) => o.id === d.edit),
       l = S.leads.find((l) => l.id === d.lead) || {},
       c = d.id && customer(d.id),
-      k = l.id ? progOf(l.program) : 'keter',
+      k = l.id ? progOf(l.program) : Object.keys(S.programs)[0],
       v = o ||
         (c && {
           name: c.names[0],
@@ -1863,7 +1863,7 @@ const A = {
       p = S.points.find((p) => p.id === k.from);
     ask(
       'פנייה מ' + e(k.fromName),
-      `<p class="w">${askTag(k)}${when(k.at)}${k.to === 'מילכה' ? '' : '. נשלחה אל ' + e(k.toName)}</p><p class="w" style="white-space:pre-line">${e(k.text)}</p>${k.phone ? `<p class="w"><a href="tel:${e(k.phone)}" target="_self">חיוג: <bdi dir="ltr">${e(k.phone)}</bdi></a></p>` : ''}` +
+      `<p class="w">${askTag(k)}${when(k.at)}${k.to === '{{owner}}' ? '' : '. נשלחה אל ' + e(k.toName)}</p><p class="w" style="white-space:pre-line">${e(k.text)}</p>${k.phone ? `<p class="w"><a href="tel:${e(k.phone)}" target="_self">חיוג: <bdi dir="ltr">${e(k.phone)}</bdi></a></p>` : ''}` +
         Area('reply', 'מענה (לא חובה)', '') +
         `<p class="w">${p?.email ? 'היא תקבל מייל שהפנייה טופלה, עם המענה.' : 'אין לה מייל במערכת. היא תראה את המענה בדף האישי שלה.'}</p>`,
       'askDone',
@@ -2075,7 +2075,7 @@ const refresh = (r, x) => {
     paid = r.orders.filter((o) => o.pay === 'paid' && pays.has(o.id) && pays.get(o.id) !== 'paid'),
     leads = r.leads.filter((l) => !ids.has(l.id) && !l.order),
     known = new Set((S.asks || []).map((k) => k.id)),
-    asks = (r.asks || []).filter((k) => k.to === 'מילכה' && k.state === 'פתוחה' && !known.has(k.id)).map((k) => ({ name: k.fromName }));
+    asks = (r.asks || []).filter((k) => k.to === '{{owner}}' && k.state === 'פתוחה' && !known.has(k.id)).map((k) => ({ name: k.fromName }));
   orders.forEach((o) => unseen.add(o.id));
   S = r;
   raw = x;
