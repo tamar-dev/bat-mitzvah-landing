@@ -1754,7 +1754,11 @@ ${o.pay === 'cancelled' ? '' : T('תשלום', ['ממתין', 'לאימות', '�
             )
             .join('')}</ul></div>`
         : ''
-    }<div class="panel"><h2>תשלומים</h2><p>${S.sumit ? 'SUMIT מחובר: תשלומי אשראי מאומתים לבד.' : 'SUMIT עוד לא מחובר: מאשרים תשלומים ידנית.'}</p></div></div></div>`;
+    }<div class="panel"><h2>תשלומים</h2><p>${S.sumit ? 'SUMIT מחובר: תשלומי אשראי מאומתים לבד.' : 'SUMIT עוד לא מחובר: מאשרים תשלומים ידנית.'}</p>${
+      S.pay
+        ? `${S.pay.error ? `<p class="err" role="alert">יש תקלה בחיבור: ${e(S.pay.error)}</p>` : ''}${S.pay.company ? `<p>מספר חברה: <bdi dir="ltr">${e(S.pay.company)}</bdi></p>` : ''}<div class="acts"><button class="q" data-a="sumit">${S.pay.company ? 'החלפת החשבון או המפתח' : 'חיבור SUMIT'}</button>${S.pay.company ? '<button class="q" data-a="sumitoff">ניתוק</button>' : ''}</div>`
+        : ''
+    }</div></div></div>`;
   },
 };
 const digits = (s) =>
@@ -1904,7 +1908,7 @@ const F = (k, l, v, t, x) =>
 const vals = () => {
   const d = {};
   $('df')
-    .querySelectorAll('input[id],select[id],textarea[id]')
+    .querySelectorAll('input[id]:not([type=password]),select[id],textarea[id]') // מפתח לא נשמר בטיוטה
     .forEach((i) => (d[i.id] = i.type === 'checkbox' ? i.checked : i.value));
   return d;
 };
@@ -2302,6 +2306,27 @@ const A = {
       if (await act('settings', all({ users: [...users(), u].join(', ') }), u + ' נוספה')) drop(k);
     };
   },
+  sumit: () =>
+    ask(
+      S.pay.company ? 'החלפת חשבון SUMIT' : 'חיבור SUMIT',
+      F('company', 'מספר חברה ב-SUMIT', S.pay.company, 'text', 'inputmode="numeric" dir="ltr" autocomplete="off"') +
+        F('key', 'מפתח API פרטי', '', 'password', 'dir="ltr" autocomplete="new-password"') +
+        '<p class="w hint">יוצרים את המפתח ב-SUMIT, במסך <a href="https://app.sumit.co.il/developers/keys/" target="_blank" rel="noopener">ניהול מפתחות</a>, עם הרשאה מלאה. הוא נשמר מוצפן, ולא יוצג כאן שוב.</p><p class="w">התשלומים של הלקוחות ייכנסו לחשבון הזה.</p>',
+      'sumit',
+      {},
+      'בדיקה וחיבור',
+      'SUMIT מחובר',
+    ),
+  sumitoff: () =>
+    ask(
+      'לנתק את SUMIT?',
+      '<p class="w">לקוחות לא יקבלו קישור לתשלום באשראי, ותשלומים לא יאומתו לבד. תשלום בקישור שכבר נפתח עדיין ייכנס ל-SUMIT, אבל לא יופיע כאן.</p>',
+      'sumit',
+      { off: true },
+      'כן, לנתק',
+      'SUMIT נותק',
+      'off',
+    ),
   deluser: (d) => {
     ask(
       'להסיר את הגישה?',

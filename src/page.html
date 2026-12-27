@@ -223,6 +223,7 @@ if(SEND)post({type:'spots'}).then(a=>{if(a.status!=='ok')return;/* מחירים 
 // 20 בשבט 5787 -> כ׳ בשבט תשפ״ז
 const hebNum=s=>s.replace(/\d+/g,n=>{const x=n%1000,y=x%100,r='ת'.repeat(x/400)+['','ק','ר','ש'][Math.floor(x%400/100)]+({15:'טו',16:'טז'}[y]||('-יכלמנסעפצ'[Math.floor(y/10)]+'-אבגדהוזחט'[y%10]).replace(/-/g,''));return r.length>1?r.slice(0,-1)+'״'+r.slice(-1):r+'׳'});
 const seen=new IntersectionObserver(([e])=>document.querySelector('.bar').hidden=e.isIntersecting);seen.observe($('wiz'));
-if(self===top&&/[?&]paid=1/.test(location.search)&&o.id)finish('return');
+// חזרה מתשלום מחוץ למסגרת. מי ששילמה מהקישור במייל מגיעה בלי הזמנה בזיכרון, ו-SUMIT מוסיף לכתובת את המזהה שלה
+if(self===top&&/[?&]paid=1/.test(location.search)){const i=(new URLSearchParams(location.search).get('OG-ExternalIdentifier')||'').toLowerCase();if(/^[0-9a-f-]{36}$/.test(i))o.id=i;if(o.id)finish('return')}
 }
 </script></body></html>
