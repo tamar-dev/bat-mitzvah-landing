@@ -1,7 +1,8 @@
-"""Builds the three single-file pages of one tenant: python3 src/build.py [tenant]
+"""Builds the four single-file pages of one tenant: python3 src/build.py [tenant]
 src/page.html                          -> index.html
 src/admin/page.html + css + js         -> admin/index.html
 src/rep/page.html + css + js           -> rep/index.html (shares src/admin/style.css)
+src/photos/page.html + css + js        -> photos/index.html (shares src/admin/style.css and src/rep/rep.css)
 Everything that belongs to one business is in src/tenants/<tenant>/: tenant.json, its page texts and its images.
 milka (the default) is written to the root, which is what Netlify publishes. Any other tenant goes to build/<tenant>/."""
 import base64,json,pathlib,re,sys
@@ -81,4 +82,9 @@ css='\n'.join(l for l in css.split('\n') if 'url(admin-' not in l)      # no pic
 t=put((d/'rep'/'page.html').read_text(),'/*style.css*/',css)
 for n in ['rep.css','rep.js']: t=put(t,f'/*{n}*/',(d/'rep'/n).read_text().strip())
 save(out/'rep'/'index.html',t)
+
+t=put((d/'photos'/'page.html').read_text(),'/*style.css*/',css)
+t=put(t,'/*rep.css*/',(d/'rep'/'rep.css').read_text().strip())
+for n in ['photos.css','photos.js']: t=put(t,f'/*{n}*/',(d/'photos'/n).read_text().strip())
+save(out/'photos'/'index.html',t)
 print('built',name,'->',out)

@@ -1561,7 +1561,9 @@ const V = {
         a === n.a && (v || '') === (n.v || '')
           ? ''
           : `<button class="${c || 'q'}" data-a="${a}" data-id="${o.id}" ${v === undefined ? '' : `data-v="${e(v)}"`}>${t}</button>`;
-    const folder = o.folder
+    const folder = o.gallery
+      ? `<a class="btn q" href="${e(SEND + '/photos/' + o.gallery)}" rel="noopener noreferrer">לתמונות (${o.photos})</a>`
+      : o.folder
       ? `<a class="btn q" href="https:&#47;&#47;drive.google.com/drive/folders/${e(o.folder)}">לתמונות</a>`
       : '';
     const T = (name, L, i, b) =>
