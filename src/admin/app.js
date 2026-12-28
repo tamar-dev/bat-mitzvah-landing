@@ -1396,7 +1396,7 @@ const compose = ({ to, name, id, kind, T, first, D, hint, sent = '' }) => {
     say('המייל מוכן ב-Gmail. הוא יישלח רק אחרי לחיצה על שליחה שם.');
   };
 };
-const SITE = 'https:/' + '/hall-aleinu.netlify.app/';
+const SITE = 'https:/' + '/bat-mitzvah.hafixit.com/';
 const A = {
   span: (d) => {
     span = +d.v;
