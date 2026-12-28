@@ -872,7 +872,7 @@ ${o.pay === 'cancelled' ? '' : T('תשלום', ['ממתין', 'לאימות', '�
   settings() {
     const has = (k) => S.settings.some((s) => s[0] === k),
       val = (k) => sd[k] ?? S.settings.find((s) => s[0] === k)[1],
-      known = /^(users|mails|trailer|trailer_netfree|before|after|photoDays|remind|digest|price_.*)$/,
+      known = /^(users|mails|(trailer|summary)(_netfree)?|before|after|photoDays|remind|digest|price_.*)$/,
       yes = (v) => /^(כן|לא)$/.test(v),
       field = ([k, v, h]) =>
         yes(v)
@@ -883,10 +883,12 @@ ${o.pay === 'cancelled' ? '' : T('תשלום', ['ממתין', 'לאימות', '�
       group = (n, L, p) =>
         L.length ? `<div class="panel"><h2>${n}</h2>${p ? `<p>${p}</p>` : ''}${L.map(field).join('')}</div>` : '',
       at = (...K) => S.settings.filter((s) => K.includes(s[0])),
-      YES = ['כן', 'עם טריילר'],
-      NO = ['לא', 'בלי טריילר'],
+      YES = ['כן', 'מוצג'],
+      NO = ['לא', 'מוסתר'],
       pick = (k, n, O) =>
         `<label>${n}<select id="s-${k}" name="${k}">${O.map(([v, l]) => `<option value="${v}" ${val(k) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`,
+      pair = (k, n, p) =>
+        `<fieldset class="show"><legend>${n}</legend><p>${p}</p>${pick(k, 'לכל הגולשות', [YES, NO])}${pick(k + '_netfree', 'לגולשות בנטפרי', [['כמו כולן', 'כמו כולן'], YES, NO])}</fieldset>`,
       can = progs().some(([k]) => has('price_' + k)),
       U = users();
     return `<h1>הגדרות</h1><div class="sets"><form id="sf">${group('זמנים', at('before', 'after', 'photoDays'))}${group('אוטומציה', at('remind', 'digest'))}<div class="panel"><h2>מחירים</h2><p>${
@@ -901,7 +903,11 @@ ${o.pay === 'cancelled' ? '' : T('תשלום', ['ממתין', 'לאימות', '�
       )
       .join('')}</div>${
       has('trailer') && has('trailer_netfree')
-        ? `<div class="panel"><h2>טריילר בדף הנחיתה</h2><p>במצב "בלי טריילר" יורדים מהדף כפתורי הצפייה, הבקשה לטריילר במייל והאזכורים בטקסט. התקציר המורחב נשאר.</p>${pick('trailer', 'לכל הגולשות', [YES, NO])}${pick('trailer_netfree', 'לגולשות בנטפרי', [['כמו כולן', 'כמו כולן'], YES, NO])}<p class="hint">הדף מזהה לבד מי גולשת דרך נטפרי. <span id="nf" role="status"></span></p><button type="button" class="q" data-a="netfree">האם המחשב הזה מזוהה כנטפרי?</button></div>`
+        ? `<div class="panel"><h2>מה מוצג בדף הנחיתה</h2>${pair('trailer', 'טריילר', 'כשהוא מוסתר, יורדים מהדף כפתורי הצפייה, הבקשה לטריילר במייל והאזכורים בטקסט.')}${
+            has('summary') && has('summary_netfree')
+              ? pair('summary', 'תקציר מורחב למייל', 'כשהוא מוסתר, יורדים מהדף כפתורי הבקשה לתקציר והאזכורים בטקסט.')
+              : ''
+          }<p class="hint">הדף מזהה לבד מי גולשת דרך נטפרי. <span id="nf" role="status"></span></p><button type="button" class="q" data-a="netfree">האם המחשב הזה מזוהה כנטפרי?</button></div>`
         : ''
     }${group(
       'הגדרות נוספות',
