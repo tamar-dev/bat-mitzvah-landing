@@ -872,7 +872,7 @@ ${o.pay === 'cancelled' ? '' : T('תשלום', ['ממתין', 'לאימות', '�
   settings() {
     const has = (k) => S.settings.some((s) => s[0] === k),
       val = (k) => sd[k] ?? S.settings.find((s) => s[0] === k)[1],
-      known = /^(users|mails|before|after|photoDays|remind|digest|price_.*)$/,
+      known = /^(users|mails|trailer|trailer_netfree|before|after|photoDays|remind|digest|price_.*)$/,
       yes = (v) => /^(כן|לא)$/.test(v),
       field = ([k, v, h]) =>
         yes(v)
@@ -883,6 +883,10 @@ ${o.pay === 'cancelled' ? '' : T('תשלום', ['ממתין', 'לאימות', '�
       group = (n, L, p) =>
         L.length ? `<div class="panel"><h2>${n}</h2>${p ? `<p>${p}</p>` : ''}${L.map(field).join('')}</div>` : '',
       at = (...K) => S.settings.filter((s) => K.includes(s[0])),
+      YES = ['כן', 'עם טריילר'],
+      NO = ['לא', 'בלי טריילר'],
+      pick = (k, n, O) =>
+        `<label>${n}<select id="s-${k}" name="${k}">${O.map(([v, l]) => `<option value="${v}" ${val(k) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`,
       can = progs().some(([k]) => has('price_' + k)),
       U = users();
     return `<h1>הגדרות</h1><div class="sets"><form id="sf">${group('זמנים', at('before', 'after', 'photoDays'))}${group('אוטומציה', at('remind', 'digest'))}<div class="panel"><h2>מחירים</h2><p>${
@@ -895,7 +899,11 @@ ${o.pay === 'cancelled' ? '' : T('תשלום', ['ממתין', 'לאימות', '�
           ? `<label class="st"><span>${e(n)}, ₪</span><input id="s-price_${k}" name="price_${k}" inputmode="numeric" value="${e(val('price_' + k))}"></label>`
           : `<div class="st"><span>${e(n)}</span><b>${e(S.programs[k].price)} ₪</b></div>`,
       )
-      .join('')}</div>${group(
+      .join('')}</div>${
+      has('trailer') && has('trailer_netfree')
+        ? `<div class="panel"><h2>טריילר בדף הנחיתה</h2><p>במצב "בלי טריילר" יורדים מהדף כפתורי הצפייה, הבקשה לטריילר במייל והאזכורים בטקסט. התקציר המורחב נשאר.</p>${pick('trailer', 'לכל הגולשות', [YES, NO])}${pick('trailer_netfree', 'לגולשות בנטפרי', [['כמו כולן', 'כמו כולן'], YES, NO])}<p class="hint">הדף מזהה לבד מי גולשת דרך נטפרי. <span id="nf" role="status"></span></p><button type="button" class="q" data-a="netfree">האם המחשב הזה מזוהה כנטפרי?</button></div>`
+        : ''
+    }${group(
       'הגדרות נוספות',
       S.settings.filter((s) => !known.test(s[0])),
     )}<div id="sv" class="save" role="status" ${Object.keys(sd).length ? '' : 'hidden'}><span>יש שינויים שלא נשמרו</span><button>שמירה</button><button type="button" class="q" data-a="unset">ביטול השינויים</button></div></form><div>${
@@ -1449,6 +1457,15 @@ const A = {
   unset: () => {
     sd = {};
     draw();
+  },
+  /* אותה בדיקה שדף הנחיתה עושה */
+  netfree: async () => {
+    $('nf').textContent = 'בודקת...';
+    const on = await fetch('https://user-info.internal.netfree.link/user/', { signal: AbortSignal.timeout(3000), credentials: 'omit' })
+      .then((r) => r.json())
+      .then((d) => Object.keys(d).length > 0 && !d['non-netfree'])
+      .catch(() => false);
+    if ($('nf')) $('nf').textContent = on ? 'המחשב הזה מזוהה כנטפרי.' : 'המחשב הזה לא מזוהה כנטפרי.';
   },
   adduser: () => {
     ask(
