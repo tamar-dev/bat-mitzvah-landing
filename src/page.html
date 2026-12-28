@@ -98,7 +98,11 @@ footer{padding-block:26px;font-size:15px;color:var(--soft)}footer .wrap{display:
 .bar{display:flex;gap:10px;position:sticky;bottom:0;z-index:5;background:#fff;padding:10px 16px;box-shadow:0 -1px 0 #e6e1ea}.bar .btn{flex:1;min-height:48px;padding:6px 12px}body:has(script[data-nf-variant]) .bar{padding-bottom:64px}/* מקום לתג של Netlify, רק כשהוא קיים */.two{grid-template-columns:minmax(0,1fr)}.card{padding:22px 18px}.pick{gap:8px}.pick button{font-size:16px;padding:10px 4px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn,.pick button{transition:none}}
 dialog .ok{display:flex;align-items:center;gap:12px;min-height:44px;margin-top:10px}dialog .ok input{width:22px;height:22px;min-height:0;flex:none;margin:0;padding:0;accent-color:var(--red)}
+/* מצב טריילר: wait עד שיש תשובה מהמערכת, off בלי טריילר. tr מופיע רק עם טריילר, notr רק בלי */
+[data-trailer=off] .tr,html:not([data-trailer=off]) .notr{display:none!important}[data-trailer=wait] #programs .tr{visibility:hidden}
 </style><script>
+// בביקור חוזר הדף נפתח מיד במצב הקודם, ומתעדכן אם ההגדרה השתנתה
+try{document.documentElement.dataset.trailer=localStorage.getItem('trailer')||'wait'}catch{document.documentElement.dataset.trailer='wait'}
 // SUMIT מחזיר לכאן עם ?paid=1. בתוך המסגרת רק מודיעים לדף הראשי
 if(self!==top&&/[?&]paid=1/.test(location.search)){document.documentElement.style.display='none';parent.postMessage('order-paid',location.origin)}
 </script></head><body>
@@ -109,7 +113,7 @@ if(self!==top&&/[?&]paid=1/.test(location.search)){document.documentElement.styl
 <main id="main">
 <section class="hero"><div><h1>תכניות מסך לבת מצווה, שכל המשפחה נכנסת אליהן</h1>
 <p>בתך מקבלת עול מצוות? עם תכנית מסך מפעילה, סוחפת ומרתקת, תרשי לעצמך לשבת וליהנות מהנחת.</p>
-<div class="acts" style="padding:0"><a class="btn" href="#order">להזמנת תכנית</a><a class="btn alt" href="#programs">לצפייה בטריילרים</a></div></div>
+<div class="acts" style="padding:0"><a class="btn" href="#order">להזמנת תכנית</a><a class="btn alt" href="#programs"><span class="tr">לצפייה בטריילרים</span><span class="notr">להכרת התכניות</span></a></div></div>
 <img src="hero.webp" width="1500" height="1232" alt="הכיתוב ״הALL עלינו!״ באותיות נוצצות על במה, עם בלונים, מיקרופון וקרן יער"></section>
 
 <section class="gain"><div class="wrap"><h2>כל העול עלינו!</h2><ul>
@@ -118,14 +122,14 @@ if(self!==top&&/[?&]paid=1/.test(location.search)){document.documentElement.styl
 <li><h3>תוכן מובנה עם מסר חזק</h3><p>תוכן מזוקק ואתגרים מסוגים שונים.</p></li>
 <li><h3>אווירה סוחפת ולוהטת</h3><p>שירים וג׳ינגלים שמרימים את האירוע.</p></li></ul></div></section>
 
-<section id="programs"><div class="wrap"><div class="head"><h2>שלוש תכניות לבחירה</h2><p>צפי בטריילר של כל תכנית ובחרי את זו שמתאימה לקהל שלך.</p></div>
+<section id="programs"><div class="wrap"><div class="head"><h2>שלוש תכניות לבחירה</h2><p><span class="tr">צפי בטריילר של כל תכנית ובחרי</span><span class="notr">בחרי</span> את זו שמתאימה לקהל שלך.</p></div>
 <ul class="progs">
 <li style="background:var(--peach)"><img src="prog-keter.webp" width="960" height="720" alt="טירה על אי בשקיעה, מתוך התכנית אל הכתר">
-<h3>אל הכתר</h3><p class="ext">&nbsp;</p><a class="btn" href="https://drive.google.com/file/d/1k__yvn5fWLXS4PWtiYFfNklpvXhnjY5B/view">לצפייה בטריילר</a><button class="blk" type="button" data-t="keter">הטריילר חסום? שלחו לי למייל</button><button class="btn alt" type="button" data-m="keter">תקציר מורחב למייל</button><a href="#order" data-p="keter">להזמנת התכנית</a></li>
+<h3>אל הכתר</h3><p class="ext">&nbsp;</p><a class="btn tr" href="https://drive.google.com/file/d/1k__yvn5fWLXS4PWtiYFfNklpvXhnjY5B/view">לצפייה בטריילר</a><button class="blk tr" type="button" data-t="keter">הטריילר חסום? שלחו לי למייל</button><button class="btn alt" type="button" data-m="keter">תקציר מורחב למייל</button><a href="#order" data-p="keter">להזמנת התכנית</a></li>
 <li style="background:var(--pink)"><img src="prog-shia.webp" width="960" height="720" alt="שעון ומטוס נייר אדום, מתוך התכנית שעת השיא">
-<h3>שעת השיא</h3><p class="ext">אפשר להוסיף נאום עם תמונות אישיות</p><a class="btn" href="https://drive.google.com/file/d/1pniB29Ao36R7vBRJIMb4dIXfAq-SaGY9/view">לצפייה בטריילר</a><button class="blk" type="button" data-t="shia">הטריילר חסום? שלחו לי למייל</button><button class="btn alt" type="button" data-m="shia">תקציר מורחב למייל</button><a href="#order" data-p="shia">להזמנת התכנית</a></li>
+<h3>שעת השיא</h3><p class="ext">אפשר להוסיף נאום עם תמונות אישיות</p><a class="btn tr" href="https://drive.google.com/file/d/1pniB29Ao36R7vBRJIMb4dIXfAq-SaGY9/view">לצפייה בטריילר</a><button class="blk tr" type="button" data-t="shia">הטריילר חסום? שלחו לי למייל</button><button class="btn alt" type="button" data-m="shia">תקציר מורחב למייל</button><a href="#order" data-p="shia">להזמנת התכנית</a></li>
 <li style="background:var(--sky)"><img src="prog-zehut.webp" width="960" height="720" alt="הלוגו הצבעוני של התכנית זכו(כי)ת מגדלת">
-<h3>זכו(כי)ת מגדלת</h3><p class="ext">אפשר לשלב תמונות אישיות</p><a class="btn" href="https://drive.google.com/file/d/1SSeM2ybX_u2i2upXu30O_tsFiJ2EkS0f/view">לצפייה בטריילר</a><button class="blk" type="button" data-t="zehut">הטריילר חסום? שלחו לי למייל</button><button class="btn alt" type="button" data-m="zehut">תקציר מורחב למייל</button><a href="#order" data-p="zehut">להזמנת התכנית</a></li></ul>
+<h3>זכו(כי)ת מגדלת</h3><p class="ext">אפשר לשלב תמונות אישיות</p><a class="btn tr" href="https://drive.google.com/file/d/1SSeM2ybX_u2i2upXu30O_tsFiJ2EkS0f/view">לצפייה בטריילר</a><button class="blk tr" type="button" data-t="zehut">הטריילר חסום? שלחו לי למייל</button><button class="btn alt" type="button" data-m="zehut">תקציר מורחב למייל</button><a href="#order" data-p="zehut">להזמנת התכנית</a></li></ul>
 <div class="soon"><strong>תכנית חדשה בדרך, יש למה לחכות בעז״ה!</strong><button type="button" data-m="all">מתלבטת? בקשי תקצירים מורחבים למייל</button></div></div></section>
 
 <section class="all"><div class="wrap"><div class="head"><h2>בבניית התכניות נלקח בחשבון הכול</h2></div><dl>
@@ -145,13 +149,13 @@ if(self!==top&&/[?&]paid=1/.test(location.search)){document.documentElement.styl
 <li><h3>אוספות אונקי</h3><p>לפני האירוע לוקחות מהנקודה שבחרת, ובסיומו מחזירות לשם.</p></li></ol></div></section>
 
 <section class="faq" id="faq"><div class="wrap"><h2>שאלות נפוצות</h2><div>
-<details open><summary>איך אדע איזו תכנית מתאימה לקהל שלי?</summary><p>צפי בטריילרים, ואם את עדיין מתלבטת לחצי על ״תקציר מורחב למייל״ ליד התכנית. תקבלי קישור אישי לקריאה, שפעיל לשבוע.</p></details>
+<details open><summary>איך אדע איזו תכנית מתאימה לקהל שלי?</summary><p><span class="tr">צפי בטריילרים, ואם את עדיין מתלבטת לחצי</span><span class="notr">לחצי</span> על ״תקציר מורחב למייל״ ליד התכנית. תקבלי קישור אישי לקריאה, שפעיל לשבוע.</p></details>
 <details><summary>האם התכנית מתאימה גם לאורחות המבוגרות?</summary><p>כן. התכניות נבנו לאירוע משפחתי, עם שיתוף פעיל של הקהל בכל גיל.</p></details>
 <details><summary>מה מקבלים אחרי ההזמנה?</summary><p>בתוך יום עסקים נשלח אלייך מייל עם כל הקבצים להפעלת התכנית, ותיאום קבלת האונקי עם התכנית המלאה. השכרת האונקי כלולה במחיר.</p></details>
 <details><summary>איפה לוקחים את האונקי?</summary><p>ירושלים (הר נוף), בני ברק, בית שמש, קריית ספר, ביתר, אלעד, נתיבות ואחיסמך. לוקחים לפני האירוע ומחזירים לאותה נקודה בסיומו.</p></details>
 <details><summary>מתי התאריך שלי משוריין?</summary><p>לאחר ביצוע התשלום נשריין עבורך את התאריך, נתאם זמן להשכרת האונקי ונשלח את הקבצים להפעלת התכנית.</p></details>
 <details><summary>איך משלמים?</summary><p>בסיום ההזמנה כאן בדף: באשראי בעמוד המאובטח של סאמיט, או בהעברה בנקאית ושליחת אסמכתא במייל. הסכום המלא מוצג לפני התשלום.</p></details>
-<details><summary>הטריילר חסום אצלי בסינון. מה עושים?</summary><p>לחצי על ״הטריילר חסום? שלחו לי למייל״ ליד התכנית, ותקבלי קישור אישי לצפייה.</p></details></div></div></section>
+<details class="tr"><summary>הטריילר חסום אצלי בסינון. מה עושים?</summary><p>לחצי על ״הטריילר חסום? שלחו לי למייל״ ליד התכנית, ותקבלי קישור אישי לצפייה.</p></details></div></div></section>
 
 <section class="order" id="order"><div class="wrap"><div class="card wiz" id="wiz"><h2 id="wt" tabindex="-1">איזו תכנית תהיה אצלכן?</h2>
 <ol class="dots" id="dots" aria-label="שלבי ההזמנה"><li>תכנית</li><li>מתי ואיפה</li><li>פרטים</li><li>תשלום</li></ol>
@@ -197,6 +201,8 @@ const CATALOG='https://pay.sumit.co.il/8bq1ev/8bqmew/',PAY={keter:'',shia:'',shi
 const P={keter:{n:'אל הכתר',c:'--peach',s:'תכנית אל הכתר'},shia:{n:'שעת השיא',c:'--pink',s:'שעת השיא',s2:'שעת השיא+ שילוב תמונות',add:'להוסיף נאום עם תמונות אישיות (בתוספת תשלום)',l:' + נאום ותמונות אישיות'},zehut:{n:'זכו(כי)ת מגדלת',c:'--sky',s:'זכוכית מגדלת',s2:'זכוכית מגדלת+ שילוב תמונות',add:'לשלב תמונות אישיות (בתוספת תשלום)',l:' + תמונות אישיות'}};
 const PRICE={keter:420,shia:420,shia2:620,zehut:420,zehut2:720};
 const SPOTS=['ירושלים (הר נוף)','בני ברק','בית שמש','קריית ספר','ביתר','אלעד','נתיבות','אחיסמך'];
+// טריילר בדף: all לכולן, netfree רק לגולשות נטפרי (null = כמו כולן). נקבע במערכת הניהול, וזה הגיבוי כשאין תשובה
+const TRAILER={all:true,netfree:null},NETFREE='https://user-info.internal.netfree.link/user/';
 const HEAD=['איזו תכנית תהיה אצלכן?','מתי ואיפה?','נעים להכיר!','נשאר רק התשלום'];
 const FIELDS=['day','name','phone','phone2','email','street','city','from'];
 const $=i=>document.getElementById(i),steps=[...document.querySelectorAll('.st')],msg=(s,el)=>{$('msg').textContent=s;el?.focus()};
@@ -264,8 +270,12 @@ $('mf').addEventListener('submit',async e=>{e.preventDefault();const programs=bo
 let old;try{old=JSON.parse(sessionStorage.getItem('order'))}catch{}
 if(old){const{f,...x}=old;Object.assign(o,x);FIELDS.forEach((i,j)=>$(i).value=f[j]||'');if(o.step>2)o.step=2}
 paint();
+// נטפרי מחזירה פרטים רק למי שגולשת דרכה. מחוץ לנטפרי התשובה ריקה או חסומה. פונים אליה רק כשההגדרה שלהן שונה
+const onNetfree=()=>fetch(NETFREE,{signal:AbortSignal.timeout(3000),credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>r.json()).then(d=>Object.keys(d).length>0&&!d['non-netfree']).catch(()=>false);
+const showTrailer=async(t,save)=>{const same=typeof t.netfree!=='boolean'||t.netfree===t.all,on=!same&&await onNetfree()?t.netfree:t.all,v=on?'on':'off';document.documentElement.dataset.trailer=v;if(save)try{localStorage.setItem('trailer',v)}catch{}};
+const noAnswer=()=>{if(document.documentElement.dataset.trailer==='wait')showTrailer(TRAILER)},late=setTimeout(noAnswer,SEND?6000:0);
 // הנקודות מנוהלות במערכת. אם אין תשובה, נשארת הרשימה שבדף
-if(SEND)post({type:'spots'}).then(a=>{if(a.status!=='ok')return;/* מחירים ממערכת הניהול. בלי תשובה תקינה נשאר PRICE */if(a.prices)for(const k in PRICE)if(Number.isInteger(a.prices[k])&&a.prices[k]>0)PRICE[k]=a.prices[k];if(!a.spots?.length)return paint();showSpots(a.spots);if(!a.spots.includes(o.spot))o.spot='';paint()}).catch(()=>{});
+if(SEND)post({type:'spots'}).then(a=>{clearTimeout(late);if(a.status!=='ok')return noAnswer();showTrailer(typeof a.trailer?.all==='boolean'?a.trailer:TRAILER,true);/* מחירים ממערכת הניהול. בלי תשובה תקינה נשאר PRICE */if(a.prices)for(const k in PRICE)if(Number.isInteger(a.prices[k])&&a.prices[k]>0)PRICE[k]=a.prices[k];if(!a.spots?.length)return paint();showSpots(a.spots);if(!a.spots.includes(o.spot))o.spot='';paint()}).catch(noAnswer);
 // 20 בשבט 5787 -> כ׳ בשבט תשפ״ז
 const hebNum=s=>s.replace(/\d+/g,n=>{const x=n%1000,y=x%100,r='ת'.repeat(x/400)+['','ק','ר','ש'][Math.floor(x%400/100)]+({15:'טו',16:'טז'}[y]||('-יכלמנסעפצ'[Math.floor(y/10)]+'-אבגדהוזחט'[y%10]).replace(/-/g,''));return r.length>1?r.slice(0,-1)+'״'+r.slice(-1):r+'׳'});
 const seen=new IntersectionObserver(([e])=>document.querySelector('.bar').hidden=e.isIntersecting);seen.observe($('wiz'));

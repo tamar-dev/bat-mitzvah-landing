@@ -164,6 +164,8 @@ const demo = (() => {
     ['remind', 'כן', 'תזכורות אוטומטיות ללקוחות'],
     ['digest', 'כן', 'מייל בוקר, רק כשיש חריגים'],
     ...Object.keys(programs).map((k) => ['price_' + k, String(programs[k].price), 'מחיר: ' + programs[k].name]),
+    ['trailer', 'כן', 'טריילר בדף הנחיתה'],
+    ['trailer_netfree', 'כמו כולן', 'טריילר לגולשות בנטפרי'],
     ['mails', '', 'נוסחי המיילים'],
   ];
   const get = (id) => orders.find((o) => o.id === id),
