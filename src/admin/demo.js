@@ -166,6 +166,8 @@ const demo = (() => {
     ...Object.keys(programs).map((k) => ['price_' + k, String(programs[k].price), 'מחיר: ' + programs[k].name]),
     ['trailer', 'כן', 'טריילר בדף הנחיתה'],
     ['trailer_netfree', 'כמו כולן', 'טריילר לגולשות בנטפרי'],
+    ['summary', 'כן', 'תקציר מורחב בדף הנחיתה'],
+    ['summary_netfree', 'כמו כולן', 'תקציר מורחב לגולשות בנטפרי'],
     ['mails', '', 'נוסחי המיילים'],
   ];
   const get = (id) => orders.find((o) => o.id === id),
