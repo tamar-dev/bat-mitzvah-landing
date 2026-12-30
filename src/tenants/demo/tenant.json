@@ -8,7 +8,7 @@
   "email": "demo@example.com",
   "payee": "במה ניידת, עסק לדוגמה",
   "site": "https://example.com/",
-  "sendUrl": "",
+  "sendUrl": "/t/demo",
   "payCatalog": "https://example.com/",
   "meta": {
     "search": "עסק לדוגמה: הפעלות לאירועים.",
